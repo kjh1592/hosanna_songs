@@ -476,8 +476,9 @@
                 if (song.media.parts) {
                     // Songs 1-6: show part tabs
                     partTabsContainer.classList.remove('hidden');
-                    // Select soprano by default
-                    setTimeout(() => selectPart('soprano'), 100);
+                    // Get saved part or default to soprano
+                    const savedPart = localStorage.getItem('hosanna_selected_part') || 'soprano';
+                    setTimeout(() => selectPart(savedPart), 100);
                 } else {
                     // Song 7: hide part tabs, show full media
                     partTabsContainer.classList.add('hidden');
@@ -492,6 +493,7 @@
                 if (!currentSong || !currentSong.media.parts) return;
 
                 currentPart = partName;
+                localStorage.setItem('hosanna_selected_part', partName);
 
                 // Update tab UI
                 document.querySelectorAll('.part-tab').forEach(tab => {
@@ -790,7 +792,9 @@
                                     document.getElementById('song-title').textContent = song.title;
                                     if (song.media.parts) {
                                         partTabsContainer.classList.remove('hidden');
-                                        selectPart('soprano');
+                                        // Get saved part or default to soprano
+                                        const savedPart = localStorage.getItem('hosanna_selected_part') || 'soprano';
+                                        selectPart(savedPart);
                                     } else {
                                         partTabsContainer.classList.add('hidden');
                                         loadFullMedia();
