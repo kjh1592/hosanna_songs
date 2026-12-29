@@ -3,1175 +3,198 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>호산나 찬양대 연습실 - 별을 따라 걷는 길</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#1E3A5F" id="theme-color-meta">
+    <title>호산나 찬양대 연습실</title>
     <link rel="icon" type="image/png" href="/favicon.png">
-    <!-- Material Design Components -->
-    <link href="/lib/material-components-web.min.css" rel="stylesheet">
-    <script src="/lib/material-components-web.min.js"></script>
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap"
-        rel="stylesheet">
-
-    <style>
-        :root {
-            --mdc-theme-primary: #B71C1C; /* Deep Christmas Crimson */
-            --mdc-theme-secondary: #1B4D3E; /* Pine Forest Green */
-            --mdc-theme-accent: #FFD700; /* Warm Christmas Gold */
-            --mdc-theme-on-primary: #ffffff;
-            --text-primary-on-background: #1C2826;
-            --text-secondary-on-background: #5D6D69;
-        }
-
-        /* Force visibility for raised buttons and active buttons */
-        .mdc-button--raised,
-        .mdc-button--raised.loop-btn,
-        .mdc-button--raised.speed-btn,
-        .mdc-button--raised.media-btn {
-            background-color: var(--mdc-theme-primary) !important;
-            color: #ffffff !important;
-            box-shadow: 0 3px 6px rgba(183, 28, 28, 0.3) !important;
-        }
-
-        .mdc-button--raised .mdc-button__label,
-        .mdc-button--raised .material-icons,
-        .mdc-button--raised.loop-btn .mdc-button__label,
-        .mdc-button--raised.speed-btn .mdc-button__label,
-        .mdc-button--raised.media-btn .mdc-button__label,
-        .mdc-button--raised.media-btn .material-icons {
-            color: #ffffff !important;
-        }
-
-        body {
-            margin: 0;
-            font-family: 'Noto Sans KR', sans-serif;
-            background-color: #1A2E26;
-            background-image: url('/res/cover.jpg');
-            background-size: cover;
-            background-repeat: no-repeat;
-            background-position: center top;
-            background-attachment: fixed;
-        }
-
-        body::before {
-            content: '';
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: linear-gradient(135deg, rgba(27, 77, 62, 0.25) 0%, rgba(183, 28, 28, 0.20) 100%);
-            backdrop-filter: contrast(1.05) brightness(0.95);
-            z-index: -1;
-        }
-
-        .hidden {
-            display: none !important;
-        }
-
-        .mdc-top-app-bar {
-            background: linear-gradient(135deg, #B71C1C 0%, #880E4F 60%, #1B4D3E 100%);
-            box-shadow: 0 4px 12px rgba(136, 14, 79, 0.3);
-        }
-
-        .mdc-top-app-bar__title {
-            font-weight: 700;
-            letter-spacing: 0.5px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .d-day-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            background: rgba(255, 215, 0, 0.2);
-            border: 1.5px solid #FFD700;
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 1.1em;
-            font-weight: bold;
-            color: #FFFDF7;
-            text-shadow: 0 1px 2px rgba(0,0,0,0.4);
-            cursor: pointer;
-            transition: transform 0.2s, background 0.2s;
-        }
-
-        .d-day-badge:hover {
-            transform: scale(1.05);
-            background: rgba(255, 215, 0, 0.35);
-        }
-
-        main {
-            padding: 8px 16px 16px;
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-
-        .mdc-card {
-            border-radius: 16px;
-            margin-bottom: 16px;
-            padding: 16px 20px;
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            border: 1.5px solid rgba(212, 175, 55, 0.3);
-            box-shadow: 0 6px 16px rgba(27, 77, 62, 0.08);
-        }
-
-        @media (max-width: 600px) {
-            main {
-                padding: 4px 10px 16px;
-            }
-            .mdc-card {
-                padding: 12px 14px;
-            }
-        }
-
-        .announcement-card {
-            background: linear-gradient(135deg, #FFFDF7 0%, #F5EBE0 100%);
-            border-left: 5px solid #B71C1C;
-        }
-
-        .song-list-item {
-            display: flex;
-            align-items: center;
-            padding: 14px 14px;
-            border-bottom: 1px solid #F0E6DF;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            border-radius: 10px;
-        }
-
-        .song-list-item:hover {
-            background: #F4EBE1;
-            transform: translateX(4px);
-        }
-
-        .song-list-item .icon {
-            font-size: 32px;
-            color: #1B4D3E;
-            margin-right: 14px;
-            background: #E8F5E9;
-            padding: 8px;
-            border-radius: 50%;
-        }
-
-        .song-list-item .info {
-            flex-grow: 1;
-        }
-
-        .song-list-item .title {
-            font-size: 1.15em;
-            font-weight: 600;
-            color: #2C3E35;
-        }
-
-        .back-button-large {
-            height: 44px !important;
-            padding: 0 20px !important;
-            border-radius: 22px !important;
-            border: 1.5px solid #B71C1C !important;
-            color: #B71C1C !important;
-        }
-
-        /* Single Line Part Selector */
-        .single-line-part-selector {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
-            background: #FFFDF7;
-            padding: 12px 18px;
-            border-radius: 12px;
-            border: 1.5px solid #D4AF37;
-            box-shadow: 0 3px 8px rgba(212, 175, 55, 0.15);
-        }
-
-        .part-select-group {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .part-select-group label {
-            font-weight: 700;
-            font-size: 1.05rem;
-            color: #B71C1C;
-            white-space: nowrap;
-        }
-
-        .custom-part-select {
-            padding: 8px 16px;
-            font-size: 0.98rem;
-            font-weight: 700;
-            font-family: 'Noto Sans KR', sans-serif;
-            color: #1B4D3E;
-            background-color: #FFFFFF;
-            border: 2px solid #1B4D3E;
-            border-radius: 8px;
-            outline: none;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .custom-part-select:focus, .custom-part-select:hover {
-            background-color: #E8F5E9;
-            border-color: #B71C1C;
-        }
-
-        /* Video / Player Container */
-        .video-container {
-            position: relative;
-            width: 100%;
-            max-width: 800px;
-            margin: 16px auto;
-            background: #1C2826;
-            border-radius: 14px;
-            overflow: hidden;
-            box-shadow: 0 6px 18px rgba(0,0,0,0.35);
-            border: 2px solid #D4AF37;
-        }
-
-        /* Custom Controls */
-        .custom-controls {
-            margin-top: 16px;
-            padding: 16px;
-            background: #FFFDF7;
-            border-radius: 12px;
-            border: 1.5px solid #E5D5C5;
-        }
-
-        .control-group {
-            margin-bottom: 12px;
-        }
-
-        .control-group label {
-            display: block;
-            font-weight: 700;
-            margin-bottom: 8px;
-            color: #1B4D3E;
-        }
-
-        .control-buttons {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        .control-buttons button {
-            flex: 1;
-            min-width: 90px;
-            white-space: nowrap;
-        }
-
-        .loop-info {
-            padding: 8px;
-            background: #E8F5E9;
-            border-left: 4px solid #1B4D3E;
-            border-radius: 4px;
-            margin-top: 8px;
-            font-size: 0.9em;
-            font-weight: 600;
-            color: #1B4D3E;
-        }
-
-        /* Responsive */
-        @media (max-width: 600px) {
-            .media-control-row {
-                flex-direction: column;
-                align-items: flex-start !important;
-            }
-            .media-control-row .label {
-                margin-bottom: 6px;
-            }
-            .control-buttons button {
-                flex: none;
-                min-width: 70px;
-            }
-        }
-    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="/css/app.css" rel="stylesheet">
 </head>
 
-<body class="mdc-typography">
+<body data-theme="weekly">
 
-    <header class="mdc-top-app-bar">
-        <div class="mdc-top-app-bar__row">
-            <section class="mdc-top-app-bar__section mdc-top-app-bar__section--align-start">
-                <span class="mdc-top-app-bar__title">🎄 호산나 찬양대 연습실 ✨</span>
-            </section>
-            <section class="mdc-top-app-bar__section mdc-top-app-bar__section--align-end" style="padding-right: 16px;">
-                <span id="d-day" class="d-day-badge"></span>
-            </section>
+    <!-- 상단 앱 바 -->
+    <header class="app-header">
+        <div class="app-header-inner">
+            <h1 id="header-title" class="app-title">호산나 찬양대 연습실</h1>
+            <div class="header-actions">
+                <span id="d-day-badge" class="d-day-badge hidden" role="button" tabindex="0" title="관리자 설정"></span>
+                <button id="admin-open-btn" type="button" class="icon-btn" aria-label="관리자 설정" title="관리자 설정">
+                    <i class="material-icons">settings</i>
+                </button>
+            </div>
         </div>
     </header>
 
-    <main class="mdc-top-app-bar--fixed-adjust">
-        <div id="announcement-container" class="mdc-card announcement-card">
-            <h2 class="mdc-typography--headline6" style="margin-bottom: 6px; color: #B71C1C; display: flex; align-items: center; gap: 6px;">
-                🎁 공지 사항
-            </h2>
-            <p id="announcement-content" style="white-space: pre-wrap; color: #2C3E35; line-height: 1.6;"></p>
-        </div>
+    <!-- 메인 영역 -->
+    <main class="app-main">
+        <!-- 공지사항 -->
+        <section id="announcement-card" class="card announcement-card">
+            <div class="announcement-header">
+                <i class="material-icons">campaign</i>
+                <span id="announcement-label">공지 사항</span>
+            </div>
+            <p id="announcement-content" class="announcement-body">불러오는 중...</p>
+        </section>
 
-        <div id="song-list-container" class="mdc-card">
-            <h2 class="mdc-typography--headline6"
-                style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: nowrap;">
-                <span style="color: #1B4D3E; font-weight: 700; display: flex; align-items: center; gap: 4px; white-space: nowrap;">
-                    ⭐ 별을 따라 걷는 길 🎄
-                </span>
-                <a href="https://jubil2018.cafe24.com/can/path/online_pt/list.htm" target="_blank" rel="noopener noreferrer"
-                   style="font-size: clamp(0.7rem, 2.8vw, 0.85rem); font-weight: 600; color: #B71C1C; background: #FFEBEE; padding: 4px 8px; border-radius: 12px; border: 1px solid #FFCDD2; text-decoration: none; display: inline-flex; align-items: center; gap: 3px; transition: all 0.2s; cursor: pointer; white-space: nowrap; flex-shrink: 0;"
-                   onmouseover="this.style.background='#FFCDD2'; this.style.transform='scale(1.04)';"
-                   onmouseout="this.style.background='#FFEBEE'; this.style.transform='scale(1)';"
-                   title="원사임 칸타타 연습 사이트 바로가기">
-                    Written by 원사임
-                </a>
-            </h2>
-            <ul id="song-list" style="list-style: none; padding: 0; margin: 0;"></ul>
-        </div>
-
-        <div id="song-detail-container" class="mdc-card hidden">
-            <button id="back-to-list-btn" class="mdc-button back-button-large" onclick="showSongList()">
-                <i class="material-icons mdc-button__icon" aria-hidden="true">arrow_back</i>
-                <span class="mdc-button__label">목록</span>
+        <!-- 1. 주일 찬양 (이번주 / 다음주 / 다다음주) -->
+        <section id="weekly-view">
+            <div id="weekly-cards-container"></div>
+            <button id="open-archive-btn" type="button" class="archive-entry-btn">
+                <i class="material-icons">history</i>
+                <span>지난 찬양 보기</span>
+                <span id="archive-count-label"></span>
             </button>
-            <h2 id="song-title" class="mdc-typography--headline5" style="margin-top: 16px;"></h2>
+        </section>
 
-            <!-- Media Selection Controls (Rothem-style) -->
-            <div id="media-controls" style="margin: 16px 0;"></div>
+        <!-- 1-1. 지난 찬양 보기 -->
+        <section id="archive-view" class="card hidden">
+            <div class="back-row">
+                <button id="archive-back-btn" type="button" class="btn btn-outline btn-sm">
+                    <i class="material-icons">arrow_back</i>
+                    <span>주일 찬양</span>
+                </button>
+                <span class="detail-date-pill">지난 찬양 아카이브</span>
+            </div>
+            <div class="search-box">
+                <i class="material-icons">search</i>
+                <input id="archive-search-input" type="search" placeholder="곡 제목이나 날짜로 검색...">
+            </div>
+            <div id="archive-list-container"></div>
+        </section>
 
-            <!-- Media Player Container -->
-            <div id="media-player-container" class="video-container" style="display: none;">
-                <div id="player-top-bar" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; background: rgba(255,255,255,0.95); padding: 8px 12px; border-radius: 8px; border: 1px solid #E0E0E0; flex-wrap: wrap; gap: 6px;">
-                    <span id="player-media-title" style="font-size: 0.9rem; font-weight: 600; color: #1B4D3E; display: flex; align-items: center; gap: 6px;">
-                        <i class="material-icons" style="font-size: 18px; color: #B71C1C;">play_circle_filled</i> <span id="player-media-name">음원 재생 중</span>
+        <!-- 2 & 3. 칸타타 목록 (부활절 / 성탄절 공통) -->
+        <section id="cantata-view" class="card hidden">
+            <div class="card-header">
+                <h2 id="cantata-title" class="card-title"></h2>
+                <a id="cantata-source-link" class="source-link hidden" target="_blank" rel="noopener noreferrer"></a>
+            </div>
+            <ul id="cantata-song-list" class="song-list"></ul>
+            <div id="cantata-empty" class="empty-state hidden">
+                <i class="material-icons">queue_music</i>
+                <div>등록된 곡이 없습니다.<br>관리자 화면에서 곡을 추가해주세요.</div>
+            </div>
+        </section>
+
+        <!-- 곡 상세 / 플레이어 화면 (공통) -->
+        <section id="detail-view" class="card hidden">
+            <div class="back-row">
+                <button id="detail-back-btn" type="button" class="btn btn-outline btn-sm">
+                    <i class="material-icons">arrow_back</i>
+                    <span>목록</span>
+                </button>
+                <span id="detail-date-pill" class="detail-date-pill hidden"></span>
+            </div>
+            <h2 id="detail-title" class="detail-title"></h2>
+            <p id="detail-composer" class="detail-composer hidden"></p>
+
+            <!-- 파트 선택 칩 -->
+            <div class="selector-block">
+                <span class="selector-label">파트 선택</span>
+                <div id="part-chips" class="part-chips"></div>
+                <div id="media-type-buttons" class="media-type-buttons"></div>
+            </div>
+
+            <div id="detail-empty-msg" class="empty-state hidden">
+                <i class="material-icons">music_off</i>
+                <div>등록된 영상 또는 음원 링크가 없습니다.</div>
+            </div>
+
+            <!-- 미디어 플레이어 -->
+            <div id="media-player-container" class="player-card hidden">
+                <div class="player-top-bar">
+                    <span class="player-media-title">
+                        <i class="material-icons">play_circle_filled</i>
+                        <span id="player-media-name">재생 중</span>
                     </span>
-                    <button id="track-loop-toggle-btn" class="mdc-button mdc-button--outlined" style="border-radius: 20px; font-size: 0.82rem; height: 32px; padding: 0 12px; font-weight: 600;">
-                        <i class="material-icons mdc-button__icon" style="font-size: 16px; margin-right: 4px;">repeat</i>
-                        <span id="track-loop-toggle-label" class="mdc-button__label">곡 전체 반복</span>
+                    <button id="track-loop-toggle-btn" type="button" class="loop-toggle-btn">
+                        <i class="material-icons">repeat</i>
+                        <span id="track-loop-toggle-label">전체 반복 OFF</span>
                     </button>
                 </div>
                 <div id="media-player"></div>
             </div>
 
-            <!-- Custom Controls (A-B Loop & Playback Speed for audio/video) -->
-            <div id="custom-controls" class="custom-controls hidden">
-                <div class="control-group">
-                    <label>구간 반복</label>
-                    <div class="control-buttons">
-                        <button id="set-a-btn" class="mdc-button mdc-button--outlined loop-btn">
-                            <span class="mdc-button__label">A 지점 설정</span>
-                        </button>
-                        <button id="set-b-btn" class="mdc-button mdc-button--outlined loop-btn">
-                            <span class="mdc-button__label">B 지점 설정</span>
-                        </button>
-                        <button id="toggle-loop-btn" class="mdc-button mdc-button--outlined loop-btn">
-                            <span class="mdc-button__label">반복 시작</span>
-                        </button>
-                        <button id="clear-loop-btn" class="mdc-button mdc-button--outlined loop-btn">
-                            <span class="mdc-button__label">초기화</span>
-                        </button>
+            <!-- 연습 컨트롤 (구간 반복 & 배속 - 유튜브/MP3 공통 지원) -->
+            <div id="custom-controls" class="practice-controls hidden">
+                <div class="control-section">
+                    <span class="control-label">구간 반복</span>
+                    <div class="control-grid-4">
+                        <button id="set-a-btn" type="button" class="pill-btn">A 지점</button>
+                        <button id="set-b-btn" type="button" class="pill-btn">B 지점</button>
+                        <button id="toggle-loop-btn" type="button" class="pill-btn">반복 시작</button>
+                        <button id="clear-loop-btn" type="button" class="pill-btn">초기화</button>
                     </div>
                     <div id="loop-info" class="loop-info hidden"></div>
                 </div>
-
-                <div class="control-group">
-                    <label>재생 속도</label>
-                    <div class="control-buttons">
-                        <button class="mdc-button mdc-button--outlined speed-btn" data-speed="0.5">
-                            <span class="mdc-button__label">0.5x</span>
-                        </button>
-                        <button class="mdc-button mdc-button--outlined speed-btn" data-speed="0.75">
-                            <span class="mdc-button__label">0.75x</span>
-                        </button>
-                        <button class="mdc-button mdc-button--raised speed-btn" data-speed="1">
-                            <span class="mdc-button__label">1x</span>
-                        </button>
-                        <button class="mdc-button mdc-button--outlined speed-btn" data-speed="1.25">
-                            <span class="mdc-button__label">1.25x</span>
-                        </button>
-                        <button class="mdc-button mdc-button--outlined speed-btn" data-speed="1.5">
-                            <span class="mdc-button__label">1.5x</span>
-                        </button>
-                    </div>
+                <div class="control-section">
+                    <span class="control-label">재생 속도</span>
+                    <div id="speed-buttons" class="control-grid-5"></div>
                 </div>
             </div>
-        </div>
-
-        <!-- Dialogs -->
-        <div id="password-dialog" class="mdc-dialog">
-            <div class="mdc-dialog__container">
-                <div class="mdc-dialog__surface" role="alertdialog" aria-modal="true">
-                    <h2 class="mdc-dialog__title">관리자 비밀번호</h2>
-                    <div class="mdc-dialog__content">
-                        <div class="mdc-text-field mdc-text-field--outlined" data-mdc-auto-init="MDCTextField"
-                            style="width: 100%;">
-                            <input type="password" id="password-input" class="mdc-text-field__input">
-                            <div class="mdc-notched-outline">
-                                <div class="mdc-notched-outline__leading"></div>
-                                <div class="mdc-notched-outline__notch">
-                                    <label for="password-input" class="mdc-floating-label">비밀번호</label>
-                                </div>
-                                <div class="mdc-notched-outline__trailing"></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="mdc-dialog__actions">
-                        <button type="button" class="mdc-button mdc-dialog__button" data-mdc-dialog-action="cancel">
-                            <span class="mdc-button__label">취소</span>
-                        </button>
-                        <button type="button" id="submit-password-button" class="mdc-button mdc-dialog__button"
-                            data-mdc-dialog-action="ok">
-                            <span class="mdc-button__label">확인</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-            <div class="mdc-dialog__scrim"></div>
-        </div>
-
-        <div id="announcement-dialog" class="mdc-dialog">
-            <div class="mdc-dialog__container">
-                <div class="mdc-dialog__surface" role="alertdialog" aria-modal="true">
-                    <h2 class="mdc-dialog__title">공지사항 수정</h2>
-                    <div class="mdc-dialog__content">
-                        <div class="mdc-text-field mdc-text-field--textarea mdc-text-field--outlined"
-                            data-mdc-auto-init="MDCTextField" style="width: 100%;">
-                            <textarea id="announcement-input" class="mdc-text-field__input" rows="8"></textarea>
-                            <div class="mdc-notched-outline">
-                                <div class="mdc-notched-outline__leading"></div>
-                                <div class="mdc-notched-outline__notch">
-                                    <label for="announcement-input" class="mdc-floating-label">공지 내용</label>
-                                </div>
-                                <div class="mdc-notched-outline__trailing"></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="mdc-dialog__actions">
-                        <button type="button" class="mdc-button mdc-dialog__button" data-mdc-dialog-action="cancel">
-                            <span class="mdc-button__label">취소</span>
-                        </button>
-                        <button type="button" id="save-announcement-button" class="mdc-button mdc-dialog__button"
-                            data-mdc-dialog-action="ok">
-                            <span class="mdc-button__label">저장</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-            <div class="mdc-dialog__scrim"></div>
-        </div>
+        </section>
     </main>
 
-    <!-- Firebase SDK (CDN) -->
+    <!-- 하단 고정 네비게이션 -->
+    <nav id="bottom-nav" class="bottom-nav hidden" aria-label="카테고리 선택">
+        <div id="bottom-nav-inner" class="bottom-nav-inner"></div>
+    </nav>
+
+    <!-- 관리자 비밀번호 모달 -->
+    <div id="password-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pw-modal-title">
+        <div class="modal-card">
+            <h2 id="pw-modal-title" class="modal-title">관리자 비밀번호</h2>
+            <div class="field">
+                <label for="admin-password-input">비밀번호를 입력하세요</label>
+                <input id="admin-password-input" type="password" class="input" autocomplete="current-password" placeholder="비밀번호">
+            </div>
+            <div class="modal-actions">
+                <button id="pw-cancel-btn" type="button" class="btn btn-soft">취소</button>
+                <button id="pw-submit-btn" type="button" class="btn btn-primary">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 관리자 전체 화면 패널 -->
+    <div id="admin-overlay" class="admin-overlay hidden" role="dialog" aria-modal="true" aria-label="관리자 설정">
+        <div class="admin-header">
+            <span class="admin-header-title">
+                <i class="material-icons">admin_panel_settings</i>
+                <span>관리자 설정</span>
+            </span>
+            <div class="admin-header-actions">
+                <button id="admin-lock-btn" type="button" class="btn btn-sm" style="background: rgba(255,255,255,0.16); color: #fff;">잠금</button>
+                <button id="admin-close-btn" type="button" class="icon-btn" aria-label="닫기">
+                    <i class="material-icons">close</i>
+                </button>
+            </div>
+        </div>
+        <div class="admin-tabs">
+            <button type="button" class="admin-tab is-active" data-admin-tab="settings">공지·설정</button>
+            <button type="button" class="admin-tab" data-admin-tab="weekly">주일 찬양</button>
+            <button type="button" class="admin-tab" data-admin-tab="cantata">칸타타 곡</button>
+        </div>
+        <div id="admin-body" class="admin-body">
+            <div id="admin-body-inner" class="admin-body-inner"></div>
+        </div>
+    </div>
+
+    <!-- 토스트 메시지 -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
     <!-- YouTube IFrame API -->
     <script src="https://www.youtube.com/iframe_api"></script>
 
-    <script>
-        // Firebase Config
-        const firebaseConfig = {
-            projectId: "hosanna-song"
-        };
-        if (typeof firebase !== 'undefined' && firebase.apps && !firebase.apps.length) {
-            try {
-                firebase.initializeApp(firebaseConfig);
-            } catch (e) {
-                console.log("Firebase init:", e);
-            }
-        }
-
-        document.addEventListener('DOMContentLoaded', function () {
-            mdc.autoInit();
-
-            // D-Day 계산
-            const dDayElement = document.getElementById('d-day');
-            if (dDayElement) {
-                const dDay = new Date('2026-12-25');
-                const today = new Date();
-                dDay.setHours(0, 0, 0, 0);
-                today.setHours(0, 0, 0, 0);
-
-                const diffTime = dDay.getTime() - today.getTime();
-                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-                if (diffDays > 0) {
-                    dDayElement.innerHTML = `🎅 D-${diffDays}`;
-                } else if (diffDays === 0) {
-                    dDayElement.innerHTML = '🎄 D-Day! 🎁';
-                } else {
-                    dDayElement.innerHTML = `⭐ D+${Math.abs(diffDays)}`;
-                }
-            }
-
-            const db = firebase.firestore();
-
-            let songs = [];
-            let currentSong = null;
-            let currentMediaElement = null;
-            let currentMediaType = null;
-            let currentMediaUrl = null;
-
-            // YouTube IFrame API player instance
-            let ytPlayer = null;
-            let ytPlayerReady = false;
-
-            // Loop state
-            let isTrackLooping = localStorage.getItem('hosanna_track_loop') === 'true';
-            let loopA = null;
-            let loopB = null;
-            let isLooping = false;
-            let loopInterval = null;
-            // Initialize history with list view state so back exits app from list
-            history.replaceState({ page: 'list' }, document.title);
-            const songListContainer = document.getElementById('song-list-container');
-            const songDetailContainer = document.getElementById('song-detail-container');
-            const announcementContainer = document.getElementById('announcement-container');
-            const announcementContent = document.getElementById('announcement-content');
-            const mediaControls = document.getElementById('media-controls');
-            const mediaPlayerContainer = document.getElementById('media-player-container');
-            const mediaPlayer = document.getElementById('media-player');
-            const customControls = document.getElementById('custom-controls');
-
-            // Track Loop Toggle Listener
-            const trackLoopBtn = document.getElementById('track-loop-toggle-btn');
-            if (trackLoopBtn) {
-                trackLoopBtn.onclick = toggleTrackLoop;
-            }
-
-            function updateTrackLoopUI() {
-                const btn = document.getElementById('track-loop-toggle-btn');
-                const label = document.getElementById('track-loop-toggle-label');
-                if (!btn || !label) return;
-
-                if (isTrackLooping) {
-                    btn.classList.add('mdc-button--raised');
-                    btn.classList.remove('mdc-button--outlined');
-                    btn.style.backgroundColor = '#B71C1C';
-                    btn.style.color = '#FFFFFF';
-                    label.textContent = '곡 전체 반복 켜짐 🔁';
-                } else {
-                    btn.classList.remove('mdc-button--raised');
-                    btn.classList.add('mdc-button--outlined');
-                    btn.style.backgroundColor = '';
-                    btn.style.color = '#333333';
-                    label.textContent = '곡 전체 반복 꺼짐';
-                }
-            }
-
-            function toggleTrackLoop() {
-                isTrackLooping = !isTrackLooping;
-                localStorage.setItem('hosanna_track_loop', isTrackLooping ? 'true' : 'false');
-                updateTrackLoopUI();
-
-                if (currentMediaType === 'youtube') {
-                    if (ytPlayer && ytPlayerReady) {
-                        const currentTime = ytPlayer.getCurrentTime() || 0;
-                        const videoId = extractYouTubeVideoId(currentMediaUrl);
-                        // setLoop: true면 playlist에 같은 videoId를 설정해야 loop가 동작
-                        if (isTrackLooping) {
-                            ytPlayer.setLoop(true);
-                            // loop 적용을 위해 cueVideoById로 playlist 설정 후 이어 재생
-                            ytPlayer.loadVideoById({ videoId: videoId, startSeconds: currentTime });
-                        } else {
-                            ytPlayer.setLoop(false);
-                            // 반복 끄기는 현재 재생 유지 (리로드 없음)
-                            const savedTime = currentTime;
-                            // 짧은 딜레이 후 현재 위치로 seek (setLoop 반영 후)
-                            setTimeout(() => {
-                                if (ytPlayer && ytPlayerReady) ytPlayer.seekTo(savedTime, true);
-                            }, 50);
-                        }
-                    }
-                } else if (currentMediaElement) {
-                    currentMediaElement.loop = isTrackLooping;
-                }
-            }
-
-                        // Initialize history state on load if not set
-            if (!history.state) {
-                history.replaceState({ page: 'list' }, document.title);
-            }
-
-            window.addEventListener('popstate', function (e) {
-                if (e.state && e.state.page === 'detail') {
-                    const song = songs.find(s => s.id === e.state.songId);
-                    if (song) {
-                        currentSong = song;
-                        document.getElementById('song-title').textContent = song.title;
-                        stopMedia();
-                        renderMediaControls();
-                        showView(songDetailContainer);
-                    } else {
-                        showSongList();
-                    }
-                } else {
-                    showSongList();
-                }
-            });
-
-            // Dialogs
-            const passwordDialog = new mdc.dialog.MDCDialog(document.getElementById('password-dialog'));
-            const announcementDialog = new mdc.dialog.MDCDialog(document.getElementById('announcement-dialog'));
-            const passwordInput = document.getElementById('password-input');
-            const announcementInput = document.getElementById('announcement-input');
-
-            function showView(viewToShow) {
-                [songListContainer, songDetailContainer].forEach(view => {
-                    if (view) view.classList.add('hidden');
-                });
-                if (viewToShow) {
-                    viewToShow.classList.remove('hidden');
-                    if (viewToShow === songListContainer) announcementContainer.classList.remove('hidden');
-                    else announcementContainer.classList.add('hidden');
-                }
-            }
-
-            function showSongList() {
-                showView(songListContainer);
-                stopMedia();
-            }
-            window.showSongList = showSongList;
-
-            const backBtn = document.getElementById('back-to-list-btn');
-            if (backBtn) {
-                backBtn.onclick = function () {
-                    if (history.state && history.state.page === 'detail') {
-                        history.back();
-                    } else {
-                        showSongList();
-                    }
-                };
-            }
-
-            function extractYouTubeVideoId(url) {
-                if (!url) return '';
-                const matchEmbed = url.match(/\/embed\/([a-zA-Z0-9_-]+)/);
-                const matchShort = url.match(/youtu\.be\/([a-zA-Z0-9_-]+)/);
-                const matchWatch = url.match(/[?&]v=([a-zA-Z0-9_-]+)/);
-                if (matchEmbed) return matchEmbed[1];
-                if (matchShort) return matchShort[1];
-                if (matchWatch) return matchWatch[1];
-                return '';
-            }
-
-            function toYouTubeEmbedUrl(url, loop = isTrackLooping) {
-                const videoId = extractYouTubeVideoId(url);
-                if (videoId) {
-                    let embedUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&enablejsapi=1`;
-                    if (loop) {
-                        embedUrl += `&loop=1&playlist=${videoId}`;
-                    }
-                    return embedUrl;
-                }
-                return url;
-            }
-
-            function showSongDetail(songId) {
-                const song = songs.find(s => s.id === songId);
-                if (!song) return;
-
-                currentSong = song;
-                document.getElementById('song-title').textContent = song.title;
-
-                stopMedia();
-                renderMediaControls();
-
-                showView(songDetailContainer);
-
-                // If already on a detail view, replace the state instead of pushing a new history entry
-                if (history.state && history.state.page === 'detail') {
-                    history.replaceState({ page: 'detail', songId: songId }, song.title);
-                } else {
-                    history.pushState({ page: 'detail', songId: songId }, song.title);
-                }
-            }
-
-            function renderMediaControls() {
-                mediaControls.innerHTML = '';
-                if (!currentSong || !currentSong.media) return;
-
-                const partNames = {
-                    full: '합창 (전체)',
-                    soprano: '소프라노',
-                    alto: '알토',
-                    tenor: '테너',
-                    bass: '베이스'
-                };
-
-                const availableParts = [];
-                if (currentSong.media.full) availableParts.push('full');
-                if (currentSong.media.parts) {
-                    ['soprano', 'alto', 'tenor', 'bass'].forEach(p => {
-                        if (currentSong.media.parts[p]) availableParts.push(p);
-                    });
-                }
-
-                if (availableParts.length === 0) return;
-
-                // Load saved part from localStorage (default to 'soprano' or first available)
-                let selectedPart = localStorage.getItem('hosanna_selected_part') || 'soprano';
-                if (!availableParts.includes(selectedPart)) {
-                    selectedPart = availableParts[0];
-                }
-
-                // Single line container
-                const container = document.createElement('div');
-                container.className = 'single-line-part-selector';
-
-                // Dropdown Select Group
-                const selectGroup = document.createElement('div');
-                selectGroup.className = 'part-select-group';
-
-                const label = document.createElement('label');
-                label.setAttribute('for', 'part-dropdown-select');
-                label.textContent = '파트 선택:';
-
-                const select = document.createElement('select');
-                select.id = 'part-dropdown-select';
-                select.className = 'custom-part-select';
-
-                availableParts.forEach(pKey => {
-                    const option = document.createElement('option');
-                    option.value = pKey;
-                    option.textContent = partNames[pKey] || pKey;
-                    if (pKey === selectedPart) option.selected = true;
-                    select.appendChild(option);
-                });
-
-                selectGroup.appendChild(label);
-                selectGroup.appendChild(select);
-                container.appendChild(selectGroup);
-
-                // Media Buttons Container (Right side)
-                const buttonsContainer = document.createElement('div');
-                buttonsContainer.id = 'media-type-buttons';
-                buttonsContainer.style.display = 'flex';
-                buttonsContainer.style.gap = '8px';
-                buttonsContainer.style.flexWrap = 'wrap';
-                container.appendChild(buttonsContainer);
-
-                mediaControls.appendChild(container);
-
-                function updatePartMediaButtons(partKey) {
-                    buttonsContainer.innerHTML = '';
-                    let mediaObj = null;
-                    if (partKey === 'full' && currentSong.media.full) {
-                        mediaObj = currentSong.media.full;
-                    } else if (currentSong.media.parts && currentSong.media.parts[partKey]) {
-                        mediaObj = currentSong.media.parts[partKey];
-                    }
-
-                    if (!mediaObj) return;
-
-                    let firstBtn = null;
-
-                    // YouTube button
-                    if (mediaObj.youtube) {
-                        const ytBtn = document.createElement('button');
-                        ytBtn.className = 'mdc-button mdc-button--outlined media-btn';
-                        ytBtn.innerHTML = `<i class="material-icons mdc-button__icon" style="color: #FF0000;">play_circle</i><span class="mdc-button__label">유튜브 영상</span>`;
-                        ytBtn.onclick = () => playMedia('youtube', mediaObj.youtube, ytBtn);
-                        buttonsContainer.appendChild(ytBtn);
-                        if (!firstBtn) firstBtn = ytBtn;
-                    }
-
-                    // MP3 button
-                    const mp3Url = mediaObj.mp3 || mediaObj.audio;
-                    if (mp3Url) {
-                        const mp3Btn = document.createElement('button');
-                        mp3Btn.className = 'mdc-button mdc-button--outlined media-btn';
-                        mp3Btn.innerHTML = `<i class="material-icons mdc-button__icon" style="color: #2E7D32;">audiotrack</i><span class="mdc-button__label">MP3 음원</span>`;
-                        mp3Btn.onclick = () => playMedia('mp3', mp3Url, mp3Btn);
-                        buttonsContainer.appendChild(mp3Btn);
-                        if (!firstBtn) firstBtn = mp3Btn;
-                    }
-
-                    // Video button
-                    if (mediaObj.video && !mediaObj.youtube) {
-                        const videoBtn = document.createElement('button');
-                        videoBtn.className = 'mdc-button mdc-button--outlined media-btn';
-                        videoBtn.innerHTML = `<i class="material-icons mdc-button__icon">videocam</i><span class="mdc-button__label">비디오</span>`;
-                        videoBtn.onclick = () => playMedia('video', mediaObj.video, videoBtn);
-                        buttonsContainer.appendChild(videoBtn);
-                        if (!firstBtn) firstBtn = videoBtn;
-                    }
-
-                    if (firstBtn) {
-                        firstBtn.click();
-                    }
-                }
-
-                select.onchange = (e) => {
-                    const newPart = e.target.value;
-                    localStorage.setItem('hosanna_selected_part', newPart);
-                    updatePartMediaButtons(newPart);
-                };
-
-                updatePartMediaButtons(selectedPart);
-            }
-
-            function playMedia(type, url, activeBtn) {
-                stopMedia();
-                currentMediaType = type;
-                currentMediaUrl = url;
-
-                document.querySelectorAll('.media-btn').forEach(btn => {
-                    btn.classList.remove('mdc-button--raised');
-                    btn.classList.add('mdc-button--outlined');
-                });
-                if (activeBtn) {
-                    activeBtn.classList.remove('mdc-button--outlined');
-                    activeBtn.classList.add('mdc-button--raised');
-                }
-
-                mediaPlayerContainer.style.display = 'block';
-                mediaPlayer.innerHTML = '';
-                updateTrackLoopUI();
-
-                const mediaNameEl = document.getElementById('player-media-name');
-
-                if (type === 'youtube') {
-                    if (mediaNameEl) mediaNameEl.textContent = '유튜브 영상';
-                    const videoId = extractYouTubeVideoId(url);
-
-                    // IFrame API 컨테이너 생성
-                    const ytWrapper = document.createElement('div');
-                    ytWrapper.style.cssText = 'position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 8px;';
-                    const ytDiv = document.createElement('div');
-                    ytDiv.id = 'yt-player-div';
-                    ytDiv.style.cssText = 'position: absolute; top:0; left:0; width:100%; height:100%;';
-                    ytWrapper.appendChild(ytDiv);
-                    mediaPlayer.appendChild(ytWrapper);
-
-                    ytPlayerReady = false;
-
-                    function createYTPlayer() {
-                        if (typeof YT === 'undefined' || !YT.Player) {
-                            setTimeout(createYTPlayer, 100);
-                            return;
-                        }
-                        // 기존 플레이어 제거
-                        if (ytPlayer) {
-                            try { ytPlayer.destroy(); } catch(e) {}
-                            ytPlayer = null;
-                        }
-                        ytPlayer = new YT.Player('yt-player-div', {
-                            videoId: videoId,
-                            playerVars: {
-                                autoplay: 1,
-                                loop: isTrackLooping ? 1 : 0,
-                                playlist: isTrackLooping ? videoId : undefined,
-                                rel: 0,
-                            },
-                            events: {
-                                onReady: function(event) {
-                                    ytPlayerReady = true;
-                                },
-                                onStateChange: function(event) {
-                                    // 영상 끝(0)날 때 수동 반복 처리 (loop playerVar 보완)
-                                    if (event.data === YT.PlayerState.ENDED && isTrackLooping) {
-                                        event.target.seekTo(0);
-                                        event.target.playVideo();
-                                    }
-                                }
-                            }
-                        });
-                    }
-                    createYTPlayer();
-                    customControls.classList.add('hidden');
-                } else if (type === 'mp3' || type === 'audio') {
-                    if (mediaNameEl) mediaNameEl.textContent = 'MP3 음원';
-                    const audioEl = document.createElement('audio');
-                    audioEl.id = 'active-audio-player';
-                    audioEl.controls = true;
-                    audioEl.preload = 'auto';
-                    audioEl.loop = isTrackLooping;
-                    audioEl.src = url;
-                    audioEl.style.width = '100%';
-                    audioEl.style.marginTop = '8px';
-                    audioEl.style.borderRadius = '8px';
-
-                    mediaPlayer.appendChild(audioEl);
-                    currentMediaElement = audioEl;
-                    setupMediaControls(audioEl);
-                    customControls.classList.remove('hidden');
-
-                    audioEl.play().catch(e => console.log('Autoplay prevented:', e));
-                } else if (type === 'video') {
-                    if (mediaNameEl) mediaNameEl.textContent = '비디오';
-                    const videoEl = document.createElement('video');
-                    videoEl.id = 'active-video-player';
-                    videoEl.controls = true;
-                    videoEl.preload = 'auto';
-                    videoEl.playsInline = true;
-                    videoEl.loop = isTrackLooping;
-                    videoEl.src = url;
-                    videoEl.style.width = '100%';
-                    videoEl.style.borderRadius = '8px';
-
-                    mediaPlayer.appendChild(videoEl);
-                    currentMediaElement = videoEl;
-                    setupMediaControls(videoEl);
-                    customControls.classList.remove('hidden');
-
-                    videoEl.play().catch(e => console.log('Autoplay prevented:', e));
-                }
-            }
-
-            function setupMediaControls(mediaElement) {
-                resetLoop();
-
-                const speedBtns = document.querySelectorAll('.speed-btn');
-                speedBtns.forEach(btn => {
-                    btn.onclick = (e) => {
-                        const speed = parseFloat(btn.dataset.speed);
-                        mediaElement.playbackRate = speed;
-
-                        speedBtns.forEach(b => {
-                            if (b === btn) {
-                                b.classList.add('mdc-button--raised');
-                                b.classList.remove('mdc-button--outlined');
-                            } else {
-                                b.classList.remove('mdc-button--raised');
-                                b.classList.add('mdc-button--outlined');
-                            }
-                        });
-                    };
-                });
-
-                document.getElementById('set-a-btn').onclick = () => setLoopPoint('A');
-                document.getElementById('set-b-btn').onclick = () => setLoopPoint('B');
-                document.getElementById('toggle-loop-btn').onclick = toggleLoop;
-                document.getElementById('clear-loop-btn').onclick = resetLoop;
-
-                mediaElement.onerror = () => {
-                    if (mediaElement.src && mediaElement.src !== window.location.href) {
-                        console.error("Media Error:", mediaElement.error);
-                    }
-                };
-            }
-
-            function setLoopPoint(point) {
-                if (!currentMediaElement) return;
-                const time = currentMediaElement.currentTime;
-                if (point === 'A') {
-                    loopA = time;
-                } else {
-                    loopB = time;
-                }
-                updateLoopInfo();
-            }
-
-            function toggleLoop() {
-                if (!currentMediaElement || loopA === null || loopB === null) {
-                    alert('A와 B 지점을 모두 설정해주세요.');
-                    return;
-                }
-
-                if (loopA >= loopB) {
-                    alert('B 지점이 A 지점보다 뒤에 있어야 합니다.');
-                    return;
-                }
-
-                isLooping = !isLooping;
-                const btn = document.getElementById('toggle-loop-btn');
-
-                if (isLooping) {
-                    btn.classList.add('mdc-button--raised');
-                    btn.querySelector('.mdc-button__label').textContent = '반복 중';
-                    currentMediaElement.currentTime = loopA;
-                    currentMediaElement.play();
-
-                    loopInterval = setInterval(() => {
-                        if (!currentMediaElement.seeking && currentMediaElement.currentTime >= loopB) {
-                            currentMediaElement.currentTime = loopA;
-                        }
-                    }, 100);
-                } else {
-                    btn.classList.remove('mdc-button--raised');
-                    btn.querySelector('.mdc-button__label').textContent = '반복 시작';
-                    if (loopInterval) {
-                        clearInterval(loopInterval);
-                        loopInterval = null;
-                    }
-                }
-
-                updateLoopInfo();
-            }
-
-            function resetLoop() {
-                loopA = null;
-                loopB = null;
-                isLooping = false;
-
-                if (loopInterval) {
-                    clearInterval(loopInterval);
-                    loopInterval = null;
-                }
-
-                const btn = document.getElementById('toggle-loop-btn');
-                if (btn) {
-                    btn.classList.remove('mdc-button--raised');
-                    btn.querySelector('.mdc-button__label').textContent = '반복 시작';
-                }
-
-                updateLoopInfo();
-            }
-
-            function updateLoopInfo() {
-                const info = document.getElementById('loop-info');
-                if (!info) return;
-                if (loopA === null && loopB === null) {
-                    info.classList.add('hidden');
-                } else {
-                    info.classList.remove('hidden');
-                    info.textContent = `A: ${formatTime(loopA)} | B: ${formatTime(loopB)} ${isLooping ? '(반복 중)' : ''}`;
-                }
-            }
-
-            function formatTime(seconds) {
-                if (seconds === null) return '--:--';
-                const mins = Math.floor(seconds / 60);
-                const secs = Math.floor(seconds % 60);
-                return `${mins}:${secs.toString().padStart(2, '0')}`;
-            }
-
-            function stopMedia() {
-                if (currentMediaElement) {
-                    currentMediaElement.pause();
-                    currentMediaElement.removeAttribute('src');
-                    currentMediaElement.load();
-                    currentMediaElement = null;
-                }
-                // YouTube IFrame API 플레이어 정리
-                if (ytPlayer) {
-                    try { ytPlayer.destroy(); } catch(e) {}
-                    ytPlayer = null;
-                    ytPlayerReady = false;
-                }
-                currentMediaType = null;
-                currentMediaUrl = null;
-                mediaPlayer.innerHTML = '';
-                mediaPlayerContainer.style.display = 'none';
-                customControls.classList.add('hidden');
-                resetLoop();
-            }
-
-            function renderSongList() {
-                const songListEl = document.getElementById("song-list");
-                songListEl.innerHTML = "";
-
-                songs.forEach((song) => {
-                    const listItem = document.createElement('li');
-                    listItem.className = "song-list-item";
-                    listItem.innerHTML = `
-                        <i class="material-icons icon" aria-hidden="true">music_note</i>
-                        <div class="info">
-                            <span class="title">${song.title}</span>
-                        </div>
-                        <i class="material-icons" style="color: #757575;" aria-hidden="true">chevron_right</i>
-                    `;
-                    listItem.onclick = () => showSongDetail(song.id);
-                    songListEl.appendChild(listItem);
-                });
-            }
-
-            function fetchLocalSongs() {
-                fetch('/song_data.json')
-                    .then(res => res.json())
-                    .then(data => {
-                        songs = data;
-                        renderSongList();
-                    })
-                    .catch(err => console.error("Error loading local song_data.json:", err));
-            }
-
-            // Fetch songs from Firestore with fallback to local JSON
-            db.collection("songs").orderBy("order").onSnapshot((querySnapshot) => {
-                if (querySnapshot && !querySnapshot.empty) {
-                    songs = [];
-                    querySnapshot.forEach((doc) => {
-                        songs.push({ id: doc.id, ...doc.data() });
-                    });
-                    renderSongList();
-                } else {
-                    fetchLocalSongs();
-                }
-            }, (error) => {
-                console.warn("Firestore fetch error, fallback to local json:", error);
-                fetchLocalSongs();
-            });
-
-            // Fetch announcement
-            db.collection('announcements').doc('latest').onSnapshot((doc) => {
-                if (doc.exists) {
-                    announcementContent.textContent = doc.data().content;
-                    announcementInput.value = doc.data().content;
-                } else {
-                    announcementContent.textContent = '공지사항이 없습니다.';
-                }
-            });
-
-            // Admin functions
-            dDayElement.addEventListener('click', () => {
-                passwordInput.value = '';
-                passwordDialog.open();
-            });
-
-            document.getElementById('submit-password-button').addEventListener('click', () => {
-                const enteredPassword = passwordInput.value.trim();
-                if (enteredPassword === 'hsn1234' || enteredPassword === 'admin') {
-                    setTimeout(() => {
-                        announcementDialog.open();
-                    }, 100);
-                } else {
-                    alert('비밀번호가 틀렸습니다.');
-                }
-            });
-
-            document.getElementById('save-announcement-button').addEventListener('click', () => {
-                const newAnnouncement = announcementInput.value;
-                db.collection('announcements').doc('latest').set({
-                    content: newAnnouncement,
-                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
-                }).then(() => {
-                    console.log('Announcement saved');
-                }).catch(error => {
-                    console.error('Error saving announcement: ', error);
-                });
-            });
-
-            // History navigation
-            history.replaceState({ page: 'list' }, 'Song List');
-
-            window.addEventListener('popstate', (event) => {
-                if (event.state) {
-                    switch (event.state.page) {
-                        case 'list':
-                            showSongList();
-                            break;
-                        case 'detail':
-                            if (event.state.songId) {
-                                const song = songs.find(s => s.id === event.state.songId);
-                                if (song) {
-                                    currentSong = song;
-                                    document.getElementById('song-title').textContent = song.title;
-                                    stopMedia();
-                                    renderMediaControls();
-                                    showView(songDetailContainer);
-                                }
-                            }
-                            break;
-                        default:
-                            showSongList();
-                    }
-                }
-            });
-        });
-    </script>
+    <!-- 앱 스크립트 -->
+    <script src="/js/utils.js"></script>
+    <script src="/js/firebase.js"></script>
+    <script src="/js/player.js"></script>
+    <script src="/js/admin.js"></script>
+    <script src="/js/app.js"></script>
 </body>
 
 </html>
