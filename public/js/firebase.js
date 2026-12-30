@@ -161,6 +161,7 @@
             composer: (payload.composer || '').trim(),
             order: Number(payload.order) || 0,
             media: payload.media || {},
+            worshipVideoUrl: (payload.worshipVideoUrl || '').trim(),
             updatedAt: serverTimestamp()
         };
         if (songId) {
@@ -169,6 +170,13 @@
         }
         const ref = await weeklySongsRef().add(data);
         return ref.id;
+    }
+
+    async function updateWeeklySongWorshipVideo(songId, worshipVideoUrl) {
+        await weeklySongsRef().doc(songId).set({
+            worshipVideoUrl: (worshipVideoUrl || '').trim(),
+            updatedAt: serverTimestamp()
+        }, { merge: true });
     }
 
     async function deleteWeeklySong(songId) {
@@ -252,6 +260,7 @@
         saveAdminPassword,
         saveAppConfig,
         saveWeeklySong,
+        updateWeeklySongWorshipVideo,
         deleteWeeklySong,
         saveCantataSong,
         deleteCantataSong,

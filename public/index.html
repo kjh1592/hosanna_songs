@@ -38,7 +38,7 @@
             <p id="announcement-content" class="announcement-body">불러오는 중...</p>
         </section>
 
-        <!-- 1. 주일 찬양 (이번주 / 다음주 / 다다음주) -->
+        <!-- 1. 주일 찬양 (이번주 / 다음주 / 다다음주 / 다다다음주) -->
         <section id="weekly-view">
             <div id="weekly-cards-container"></div>
             <button id="open-archive-btn" type="button" class="archive-entry-btn">
@@ -88,6 +88,12 @@
             </div>
             <h2 id="detail-title" class="detail-title"></h2>
             <p id="detail-composer" class="detail-composer hidden"></p>
+            <div id="detail-worship-video-bar" class="worship-video-bar hidden">
+                <button id="detail-worship-video-btn" type="button" class="btn worship-video-btn">
+                    <i class="material-icons">smart_display</i>
+                    <span>예배 영상 보기</span>
+                </button>
+            </div>
 
             <!-- 파트 선택 칩 -->
             <div class="selector-block">
@@ -140,6 +146,47 @@
     <nav id="bottom-nav" class="bottom-nav hidden" aria-label="카테고리 선택">
         <div id="bottom-nav-inner" class="bottom-nav-inner"></div>
     </nav>
+
+    <!-- 예배 영상 보기 모달 -->
+    <div id="worship-video-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wv-modal-title">
+        <div class="modal-card modal-card--wide">
+            <div class="modal-head">
+                <h2 id="wv-modal-title" class="modal-title" style="margin:0;">예배 영상</h2>
+                <button id="wv-close-btn" type="button" class="icon-btn icon-btn--dark" aria-label="닫기">
+                    <i class="material-icons">close</i>
+                </button>
+            </div>
+            <p id="wv-modal-subtitle" class="wv-subtitle"></p>
+            <div id="wv-player-container" class="wv-player-container"></div>
+            <div class="modal-actions" style="justify-content: space-between; flex-wrap: wrap;">
+                <a id="wv-external-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+                    <i class="material-icons" style="font-size:17px;">open_in_new</i>
+                    <span>새 창 / 앱으로 열기</span>
+                </a>
+                <button id="wv-dismiss-btn" type="button" class="btn btn-soft btn-sm">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 예배 영상 링크 추가/수정 모달 -->
+    <div id="worship-video-edit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wv-edit-title">
+        <div class="modal-card">
+            <h2 id="wv-edit-title" class="modal-title">예배 영상 링크</h2>
+            <p id="wv-edit-subtitle" class="wv-subtitle" style="margin-bottom:12px;"></p>
+            <div class="field">
+                <label for="wv-edit-url-input">영상 링크 (유튜브 또는 웹 주소)</label>
+                <input id="wv-edit-url-input" type="url" class="input" placeholder="https://youtu.be/... 또는 https://...">
+                <span id="wv-edit-status" class="yt-status"></span>
+            </div>
+            <div class="modal-actions" style="justify-content: space-between;">
+                <button id="wv-edit-delete-btn" type="button" class="btn btn-danger btn-sm hidden">링크 삭제</button>
+                <div style="display:flex;gap:8px;margin-left:auto;">
+                    <button id="wv-edit-cancel-btn" type="button" class="btn btn-soft">취소</button>
+                    <button id="wv-edit-save-btn" type="button" class="btn btn-primary">저장</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- 관리자 비밀번호 모달 -->
     <div id="password-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pw-modal-title">

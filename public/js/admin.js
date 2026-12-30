@@ -18,14 +18,33 @@
     let selectedWeekDate = null;
     let selectedCantataType = 'christmas';
     let editingSong = null; // { mode: 'weekly'|'easter'|'christmas', song: obj|null, serviceDate?: string }
+    let pendingAfterUnlock = null;
 
     function isUnlocked() {
         return sessionStorage.getItem(AUTH_SESSION_KEY) === '1';
     }
 
-    function openPasswordDialog() {
+    function ensureUnlocked(callback) {
         if (isUnlocked()) {
-            openOverlay();
+            if (typeof callback === 'function') callback();
+            return;
+        }
+        pendingAfterUnlock = typeof callback === 'function' ? callback : null;
+        openPasswordDialog(true);
+    }
+
+    function openPasswordDialog(keepCallback) {
+        if (!keepCallback) {
+            pendingAfterUnlock = null;
+        }
+        if (isUnlocked()) {
+            if (pendingAfterUnlock) {
+                const cb = pendingAfterUnlock;
+                pendingAfterUnlock = null;
+                cb();
+            } else {
+                openOverlay();
+            }
             return;
         }
         const modal = document.getElementById('password-modal');
@@ -37,6 +56,7 @@
     }
 
     function closePasswordDialog() {
+        pendingAfterUnlock = null;
         const modal = document.getElementById('password-modal');
         if (modal) modal.classList.add('hidden');
     }
@@ -52,8 +72,14 @@
             const ok = await DB.verifyAdminPassword(val);
             if (ok) {
                 sessionStorage.setItem(AUTH_SESSION_KEY, '1');
+                const cb = pendingAfterUnlock;
+                pendingAfterUnlock = null;
                 closePasswordDialog();
-                openOverlay();
+                if (cb) {
+                    cb();
+                } else {
+                    openOverlay();
+                }
             } else {
                 U.showToast('비밀번호가 일치하지 않습니다.');
                 input.select();
@@ -321,9 +347,62 @@
         return items.join(' · ');
     }
 
+    function buildDateOverviewGroups(weeklySongs) {
+        const todayKey = U.getKstTodayKey();
+        const byDate = new Map();
+        weeklySongs.forEach((song) => {
+            const dKey = song.serviceDate || '';
+            if (!dKey) return;
+            if (!byDate.has(dKey)) byDate.set(dKey, []);
+            byDate.get(dKey).push(song);
+        });
+
+        const upcoming = [];
+        const past = [];
+        byDate.forEach((songs, dateKey) => {
+            songs.sort((a, b) => (a.order || 0) - (b.order || 0));
+            const entry = {
+                dateKey,
+                songs,
+                worshipVideoCount: songs.filter((s) => !!s.worshipVideoUrl).length,
+                label: U.getWeekRelativeLabel(dateKey)
+            };
+            if (dateKey >= todayKey) {
+                upcoming.push(entry);
+            } else {
+                past.push(entry);
+            }
+        });
+
+        upcoming.sort((a, b) => (a.dateKey < b.dateKey ? -1 : a.dateKey > b.dateKey ? 1 : 0));
+        past.sort((a, b) => (a.dateKey < b.dateKey ? 1 : a.dateKey > b.dateKey ? -1 : 0));
+        return { upcoming, past };
+    }
+
+    function renderDateOverviewItem(entry, isSelected) {
+        const preview = entry.songs.map((s) => s.title).join(', ');
+        const videoBadge = entry.worshipVideoCount > 0
+            ? `<span class="meta-tag meta-tag--yt">예배영상 ${entry.worshipVideoCount}</span>`
+            : '';
+        return `
+            <button type="button" class="admin-date-row${isSelected ? ' is-active' : ''}" data-jump-date="${U.escapeHtml(entry.dateKey)}">
+                <div class="admin-date-row-main">
+                    <div class="admin-date-row-top">
+                        <span class="admin-date-label-badge">${U.escapeHtml(entry.label)}</span>
+                        <span class="admin-date-text">${U.escapeHtml(U.formatServiceDate(entry.dateKey, true))}</span>
+                        <span class="admin-date-count">${entry.songs.length}곡</span>
+                        ${videoBadge}
+                    </div>
+                    <div class="admin-date-preview">${U.escapeHtml(preview)}</div>
+                </div>
+                <i class="material-icons admin-date-arrow">chevron_right</i>
+            </button>
+        `;
+    }
+
     function renderWeeklyTab(container) {
         const state = getStateFn();
-        const sundays = U.getUpcomingSundays(3);
+        const sundays = U.getUpcomingSundays(4);
         const parsed = U.parseDateKey(selectedWeekDate);
         const isNotSunday = parsed && parsed.getDay() !== 0;
 
@@ -339,18 +418,22 @@
         `).join('');
 
         const warnHtml = isNotSunday ? `
-            <div class="date-warn-box">
-                <span>선택한 날짜는 일요일이 아닙니다.</span>
+            <div class="date-info-box">
+                <span>평일/절기 날짜로도 자유롭게 미리 등록할 수 있습니다.</span>
                 <button id="snap-sunday-btn" type="button" class="btn btn-sm btn-soft">가까운 주일로</button>
             </div>
         ` : '';
 
         const listHtml = songsForDate.length === 0
-            ? `<div class="empty-state" style="padding:18px 8px;">이 주일에 등록된 곡이 없습니다.<br>아래 버튼으로 찬양곡을 추가하세요.</div>`
-            : songsForDate.map((song, idx) => `
+            ? `<div class="empty-state" style="padding:18px 8px;">이 날짜에 등록된 곡이 없습니다.<br>아래 버튼으로 찬양곡을 추가하세요.</div>`
+            : songsForDate.map((song, idx) => {
+                const videoBadge = song.worshipVideoUrl
+                    ? ' <span class="meta-tag meta-tag--yt" style="vertical-align:middle;">예배영상</span>'
+                    : '';
+                return `
                 <div class="admin-song-row">
                     <div class="admin-song-info">
-                        <div class="admin-song-title">${idx + 1}. ${U.escapeHtml(song.title)}</div>
+                        <div class="admin-song-title">${idx + 1}. ${U.escapeHtml(song.title)}${videoBadge}</div>
                         <div class="admin-song-meta">${U.escapeHtml(countMediaSummary(song))}</div>
                     </div>
                     <div class="admin-song-actions">
@@ -368,15 +451,43 @@
                         </button>
                     </div>
                 </div>
-            `).join('');
+            `;
+            }).join('');
+
+        const { upcoming, past } = buildDateOverviewGroups(state.weeklySongs);
+        const upcomingSongCount = upcoming.reduce((sum, e) => sum + e.songs.length, 0);
+        const pastSongCount = past.reduce((sum, e) => sum + e.songs.length, 0);
+
+        const upcomingHtml = upcoming.length === 0
+            ? `<div class="field-hint" style="padding:6px 0;">미리 등록된 예정 일정이 없습니다.</div>`
+            : upcoming.map((e) => renderDateOverviewItem(e, e.dateKey === selectedWeekDate)).join('');
+
+        const pastHtml = past.length === 0
+            ? `<div class="field-hint" style="padding:6px 0;">지난 찬양 기록이 없습니다.</div>`
+            : past.map((e) => renderDateOverviewItem(e, e.dateKey === selectedWeekDate)).join('');
+
+        const selectedIsPast = selectedWeekDate && selectedWeekDate < U.getKstTodayKey();
 
         container.innerHTML = `
             <div class="admin-section-card">
-                <h3 class="admin-section-title">예배 주일 선택</h3>
+                <h3 class="admin-section-title">
+                    <span>예배 날짜 선택</span>
+                    <span class="field-hint" style="font-weight:500;">날짜·개수 제한 없음</span>
+                </h3>
                 <div class="week-quick-chips">${chipsHtml}</div>
                 <div class="field" style="margin-bottom:0;">
-                    <label for="admin-week-date-input">날짜 직접 선택</label>
-                    <input id="admin-week-date-input" type="date" class="input" value="${U.escapeHtml(selectedWeekDate)}">
+                    <label for="admin-week-date-input">날짜 직접 선택 / 주 단위 이동</label>
+                    <div class="date-stepper-row">
+                        <button id="prev-week-btn" type="button" class="btn btn-soft btn-sm date-step-btn" title="1주 이전">
+                            <i class="material-icons">chevron_left</i>
+                            <span>-1주</span>
+                        </button>
+                        <input id="admin-week-date-input" type="date" class="input" value="${U.escapeHtml(selectedWeekDate)}">
+                        <button id="next-week-btn" type="button" class="btn btn-soft btn-sm date-step-btn" title="1주 다음">
+                            <span>+1주</span>
+                            <i class="material-icons">chevron_right</i>
+                        </button>
+                    </div>
                 </div>
                 ${warnHtml}
             </div>
@@ -391,6 +502,25 @@
                 </h3>
                 ${listHtml}
             </div>
+
+            <div class="admin-section-card">
+                <h3 class="admin-section-title">
+                    <span>등록된 예정 일정</span>
+                    <span class="field-hint" style="font-weight:600;">${upcoming.length}개 날짜 · ${upcomingSongCount}곡</span>
+                </h3>
+                <p class="field-hint" style="margin-top:-6px;margin-bottom:10px;">날짜에 관계없이 미리 등록해 두면 이번주가 지날 때마다 자동으로 화면에 순서대로 표시됩니다.</p>
+                <div class="admin-date-list">${upcomingHtml}</div>
+            </div>
+
+            <div class="admin-section-card">
+                <details ${selectedIsPast ? 'open' : ''}>
+                    <summary class="admin-details-summary">
+                        <span>지난 찬양 일정 (예배 영상 관리)</span>
+                        <span class="field-hint" style="font-weight:600;">${past.length}개 날짜 · ${pastSongCount}곡</span>
+                    </summary>
+                    <div class="admin-date-list" style="margin-top:10px;">${pastHtml}</div>
+                </details>
+            </div>
         `;
 
         container.querySelectorAll('.quick-chip').forEach((btn) => {
@@ -399,6 +529,23 @@
                 renderWeeklyTab(container);
             };
         });
+
+        container.querySelectorAll('[data-jump-date]').forEach((btn) => {
+            btn.onclick = () => {
+                selectedWeekDate = btn.dataset.jumpDate;
+                renderWeeklyTab(container);
+                const body = document.getElementById('admin-body');
+                if (body) body.scrollTo({ top: 0, behavior: 'smooth' });
+            };
+        });
+
+        const stepWeek = (deltaDays) => {
+            const base = U.parseDateKey(selectedWeekDate) || U.getUpcomingSundays(1)[0].dateObj;
+            selectedWeekDate = U.toDateKey(U.addDays(base, deltaDays));
+            renderWeeklyTab(container);
+        };
+        document.getElementById('prev-week-btn').onclick = () => stepWeek(-7);
+        document.getElementById('next-week-btn').onclick = () => stepWeek(7);
 
         document.getElementById('admin-week-date-input').onchange = (e) => {
             if (e.target.value) {
@@ -662,7 +809,7 @@
 
                 ${isWeekly ? `
                 <div class="field">
-                    <label for="edit-service-date">예배 주일 날짜</label>
+                    <label for="edit-service-date">예배 날짜</label>
                     <input id="edit-service-date" type="date" class="input" value="${U.escapeHtml(song.serviceDate || ctx.serviceDate)}">
                 </div>` : ''}
 
@@ -681,6 +828,13 @@
                         <input id="edit-order" type="number" class="input" value="${typeof song.order === 'number' ? song.order : 1}">
                     </div>
                 </div>
+
+                ${isWeekly ? `
+                <div class="field" style="margin-bottom:0;">
+                    <label for="edit-worship-video">예배 영상 링크 (선택 · 지난 찬양 보기에서 표시)</label>
+                    <input id="edit-worship-video" type="url" class="input" value="${U.escapeHtml(song.worshipVideoUrl || '')}" placeholder="https://youtu.be/... 또는 https://...">
+                    <span id="worship-video-status" class="yt-status"></span>
+                </div>` : ''}
             </div>
 
             <div class="admin-section-card">
@@ -714,6 +868,35 @@
             input.addEventListener('input', check);
             check();
         });
+
+        const worshipVideoInput = document.getElementById('edit-worship-video');
+        if (worshipVideoInput) {
+            const wvStatus = document.getElementById('worship-video-status');
+            const checkWv = () => {
+                const v = worshipVideoInput.value.trim();
+                if (!v) {
+                    wvStatus.textContent = '';
+                    wvStatus.className = 'yt-status';
+                    return;
+                }
+                const id = U.extractYouTubeVideoId(v);
+                if (id) {
+                    const start = U.extractYouTubeStartSeconds(v);
+                    wvStatus.textContent = start > 0
+                        ? `✓ 유튜브 ID 확인됨 (${id}, ${U.formatTime(start)}부터)`
+                        : `✓ 유튜브 ID 확인됨 (${id})`;
+                    wvStatus.className = 'yt-status ok';
+                } else if (U.sanitizeUrl(v)) {
+                    wvStatus.textContent = '✓ 일반 웹 링크로 연결됩니다.';
+                    wvStatus.className = 'yt-status ok';
+                } else {
+                    wvStatus.textContent = '⚠ http:// 또는 https://로 시작하는 링크를 입력해주세요.';
+                    wvStatus.className = 'yt-status bad';
+                }
+            };
+            worshipVideoInput.addEventListener('input', checkWv);
+            checkWv();
+        }
 
         document.getElementById('editor-cancel-btn').onclick = () => {
             editingSong = null;
@@ -754,12 +937,21 @@
                 if (isWeekly) {
                     const serviceDate = document.getElementById('edit-service-date').value;
                     if (!serviceDate) {
-                        U.showToast('예배 주일 날짜를 선택해주세요.');
+                        U.showToast('예배 날짜를 선택해주세요.');
                         btn.disabled = false;
                         btn.textContent = '저장하기';
                         return;
                     }
                     payload.serviceDate = serviceDate;
+                    const wvEl = document.getElementById('edit-worship-video');
+                    const wvRaw = wvEl ? wvEl.value.trim() : '';
+                    if (wvRaw && !U.sanitizeUrl(wvRaw)) {
+                        U.showToast('예배 영상 링크는 http:// 또는 https://로 시작해야 합니다.');
+                        btn.disabled = false;
+                        btn.textContent = '저장하기';
+                        return;
+                    }
+                    payload.worshipVideoUrl = wvRaw;
                     selectedWeekDate = serviceDate;
                     await DB.saveWeeklySong(ctx.song ? ctx.song.id : null, payload);
                 } else {
@@ -811,6 +1003,8 @@
 
     global.HosannaAdmin = {
         init,
+        isUnlocked,
+        ensureUnlocked,
         openPasswordDialog,
         closeOverlay,
         refresh

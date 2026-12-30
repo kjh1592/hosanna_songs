@@ -54,6 +54,22 @@
         return '';
     }
 
+    function extractYouTubeStartSeconds(url) {
+        if (!url || typeof url !== 'string') return 0;
+        const m = url.match(/[?&](?:t|start)=([0-9hms]+)/i);
+        if (!m) return 0;
+        const raw = m[1].toLowerCase();
+        if (/^\d+$/.test(raw)) return parseInt(raw, 10);
+        let total = 0;
+        const h = raw.match(/(\d+)h/);
+        const min = raw.match(/(\d+)m/);
+        const s = raw.match(/(\d+)s/);
+        if (h) total += parseInt(h[1], 10) * 3600;
+        if (min) total += parseInt(min[1], 10) * 60;
+        if (s) total += parseInt(s[1], 10);
+        return total;
+    }
+
     function normalizeYouTubeUrl(url) {
         if (!url || typeof url !== 'string') return '';
         const trimmed = url.trim();
@@ -63,10 +79,26 @@
     }
 
     function getKstNow() {
-        // 한국 시간(UTC+9) 기준의 Date 컴포넌트 추출
+        // 한국 시간(UTC+9) 기준의 Date 컴포넌트 추출 (브라우저 로캘 파싱 편차 방지)
         const now = new Date();
-        const kstStr = now.toLocaleString('en-US', { timeZone: 'Asia/Seoul' });
-        return new Date(kstStr);
+        const parts = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'Asia/Seoul',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false
+        }).formatToParts(now);
+        const map = {};
+        parts.forEach((p) => { map[p.type] = Number(p.value); });
+        const hour = map.hour === 24 ? 0 : map.hour;
+        return new Date(map.year, map.month - 1, map.day, hour, map.minute, map.second);
+    }
+
+    function getKstTodayKey() {
+        return toDateKey(getKstNow());
     }
 
     function toDateKey(dateObj) {
@@ -90,18 +122,18 @@
     }
 
     /**
-     * KST 기준 이번주/다음주/다다음주 주일 날짜 반환
+     * KST 기준 이번주/다음주/다다음주/다다다음주 주일 날짜 반환
      * - 일요일이면 당일이 이번주 주일
      * - 월~토요일이면 다가오는 일요일이 이번주 주일
      */
     function getUpcomingSundays(count) {
-        const n = count || 3;
+        const n = count || 4;
         const today = getKstNow();
         today.setHours(0, 0, 0, 0);
         const day = today.getDay(); // 0: 일요일
         const diffToSunday = day === 0 ? 0 : 7 - day;
         const firstSunday = addDays(today, diffToSunday);
-        const labels = ['이번주', '다음주', '다다음주'];
+        const labels = ['이번주', '다음주', '다다음주', '다다다음주'];
 
         const result = [];
         for (let i = 0; i < n; i++) {
@@ -116,6 +148,30 @@
             });
         }
         return result;
+    }
+
+    function formatShortMonthDay(dateStr) {
+        const d = parseDateKey(dateStr);
+        if (!d) return dateStr || '';
+        const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+        return `${d.getMonth() + 1}/${d.getDate()}(${weekdays[d.getDay()]})`;
+    }
+
+    function getWeekRelativeLabel(dateStr) {
+        const target = parseDateKey(dateStr);
+        if (!target) return '';
+        const today = getKstNow();
+        today.setHours(0, 0, 0, 0);
+        const todayKey = toDateKey(today);
+        if (dateStr < todayKey) return '지난 찬양';
+        const firstSunday = getUpcomingSundays(1)[0].dateObj;
+        const targetSundayKey = getNearestSundayKey(dateStr);
+        const targetSunday = parseDateKey(targetSundayKey);
+        const diffWeeks = Math.round((targetSunday.getTime() - firstSunday.getTime()) / (7 * 24 * 60 * 60 * 1000));
+        const labels = ['이번주', '다음주', '다다음주', '다다다음주'];
+        if (diffWeeks >= 0 && diffWeeks < labels.length) return labels[diffWeeks];
+        if (diffWeeks >= labels.length) return `${diffWeeks}주 뒤`;
+        return '지난 찬양';
     }
 
     function formatServiceDate(dateStr, includeYear) {
@@ -222,12 +278,16 @@
         escapeHtml,
         sanitizeUrl,
         extractYouTubeVideoId,
+        extractYouTubeStartSeconds,
         normalizeYouTubeUrl,
         getKstNow,
+        getKstTodayKey,
         toDateKey,
         parseDateKey,
         addDays,
         getUpcomingSundays,
+        formatShortMonthDay,
+        getWeekRelativeLabel,
         formatServiceDate,
         getNearestSundayKey,
         calcDDay,

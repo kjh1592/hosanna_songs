@@ -33,6 +33,8 @@
     };
 
     const els = {};
+    let editingWorshipVideoSong = null;
+    let lastDateKey = U.getKstTodayKey();
 
     function cacheElements() {
         [
@@ -42,6 +44,11 @@
             'archive-view', 'archive-back-btn', 'archive-search-input', 'archive-list-container',
             'cantata-view', 'cantata-title', 'cantata-source-link', 'cantata-song-list', 'cantata-empty',
             'detail-view', 'detail-back-btn', 'detail-date-pill', 'detail-title', 'detail-composer',
+            'detail-worship-video-bar', 'detail-worship-video-btn',
+            'worship-video-modal', 'wv-modal-title', 'wv-modal-subtitle', 'wv-player-container',
+            'wv-external-link', 'wv-close-btn', 'wv-dismiss-btn',
+            'worship-video-edit-modal', 'wv-edit-subtitle', 'wv-edit-url-input',
+            'wv-edit-status', 'wv-edit-delete-btn', 'wv-edit-cancel-btn', 'wv-edit-save-btn',
             'bottom-nav', 'bottom-nav-inner', 'theme-color-meta'
         ].forEach((id) => {
             els[id] = document.getElementById(id);
@@ -107,7 +114,8 @@
         });
     }
 
-    function buildSongMetaTags(song) {
+    function buildSongMetaTags(song, options) {
+        const opts = options || {};
         const parts = U.getAvailableParts(song);
         let hasYt = false;
         let hasMp3 = false;
@@ -118,6 +126,9 @@
         });
 
         const tags = [];
+        if (opts.dateTag) {
+            tags.push(`<span class="meta-tag meta-tag--date">${U.escapeHtml(opts.dateTag)}</span>`);
+        }
         if (song.composer) {
             tags.push(`<span>${U.escapeHtml(song.composer)}</span>`);
         }
@@ -130,13 +141,16 @@
         if (hasMp3) {
             tags.push('<span class="meta-tag meta-tag--mp3">MP3</span>');
         }
+        if (opts.showWorshipBadge && song.worshipVideoUrl) {
+            tags.push('<span class="meta-tag meta-tag--worship">예배영상</span>');
+        }
         return tags.join('');
     }
 
-    function createSongItemEl(song, onClick) {
+    function createSongItemEl(song, onClick, options) {
         const li = document.createElement('li');
         li.className = 'song-item';
-        const meta = buildSongMetaTags(song);
+        const meta = buildSongMetaTags(song, options);
         li.innerHTML = `
             <div class="song-item-icon">
                 <i class="material-icons">music_note</i>
@@ -166,14 +180,32 @@
     }
 
     function renderWeeklyView() {
-        const sundays = U.getUpcomingSundays(3);
+        const sundays = U.getUpcomingSundays(4);
+        const todayKey = U.getKstTodayKey();
         const container = els['weekly-cards-container'];
         container.innerHTML = '';
 
+        // 이번주(오늘 이후) ~ 다다다음주 주일까지의 모든 곡을 해당 주 카드에 자동 매핑
+        const buckets = new Map();
+        sundays.forEach((s) => buckets.set(s.dateKey, []));
+
+        state.weeklySongs.forEach((song) => {
+            const dKey = song.serviceDate;
+            if (!dKey || dKey < todayKey) return;
+            const targetSunday = sundays.find((s) => dKey <= s.dateKey);
+            if (targetSunday) {
+                buckets.get(targetSunday.dateKey).push(song);
+            }
+        });
+
         sundays.forEach((sunday) => {
-            const weekSongs = state.weeklySongs
-                .filter((s) => s.serviceDate === sunday.dateKey)
-                .sort((a, b) => (a.order || 0) - (b.order || 0));
+            const weekSongs = (buckets.get(sunday.dateKey) || [])
+                .sort((a, b) => {
+                    if (a.serviceDate !== b.serviceDate) {
+                        return a.serviceDate < b.serviceDate ? -1 : 1;
+                    }
+                    return (a.order || 0) - (b.order || 0);
+                });
 
             const card = document.createElement('section');
             card.className = `week-card${sunday.index === 0 ? ' week-card--current' : ''}`;
@@ -193,8 +225,11 @@
                 const ul = document.createElement('ul');
                 ul.className = 'song-list';
                 weekSongs.forEach((song) => {
+                    const isOtherDay = song.serviceDate !== sunday.dateKey;
                     ul.appendChild(createSongItemEl(song, () => {
                         openDetail('weekly', song.id, 'home');
+                    }, {
+                        dateTag: isOtherDay ? U.formatShortMonthDay(song.serviceDate) : ''
                     }));
                 });
                 card.appendChild(ul);
@@ -203,17 +238,193 @@
             container.appendChild(card);
         });
 
-        const thisSundayKey = sundays[0].dateKey;
-        const pastCount = state.weeklySongs.filter((s) => s.serviceDate && s.serviceDate < thisSundayKey).length;
+        const pastCount = state.weeklySongs.filter((s) => s.serviceDate && s.serviceDate < todayKey).length;
         els['archive-count-label'].textContent = pastCount > 0 ? `(${pastCount}곡)` : '';
     }
 
+    function openWorshipVideoViewer(song) {
+        const rawUrl = (song && song.worshipVideoUrl) || '';
+        const url = U.sanitizeUrl(rawUrl);
+        if (!url) {
+            U.showToast('등록된 예배 영상 링크가 없습니다.');
+            return;
+        }
+
+        const ytId = U.extractYouTubeVideoId(url);
+        if (!ytId) {
+            window.open(url, '_blank', 'noopener,noreferrer');
+            return;
+        }
+
+        Player.stop();
+        const startSec = U.extractYouTubeStartSeconds(url);
+        const embedParams = new URLSearchParams({
+            rel: '0',
+            modestbranding: '1',
+            playsinline: '1',
+            autoplay: '1'
+        });
+        if (startSec > 0) {
+            embedParams.set('start', String(startSec));
+        }
+
+        els['wv-modal-title'].textContent = song.title || '예배 영상';
+        els['wv-modal-subtitle'].textContent = song.serviceDate
+            ? `${U.formatServiceDate(song.serviceDate, true)} 예배 영상`
+            : '예배 영상';
+        els['wv-external-link'].href = url;
+        els['wv-player-container'].innerHTML = `
+            <div class="yt-aspect-box">
+                <iframe
+                    src="https://www.youtube.com/embed/${encodeURIComponent(ytId)}?${embedParams.toString()}"
+                    title="${U.escapeHtml(song.title || '예배 영상')}"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowfullscreen></iframe>
+            </div>
+        `;
+        els['worship-video-modal'].classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeWorshipVideoViewer() {
+        if (!els['worship-video-modal']) return;
+        els['worship-video-modal'].classList.add('hidden');
+        els['wv-player-container'].innerHTML = '';
+        document.body.style.overflow = '';
+    }
+
+    function updateWorshipVideoEditStatus() {
+        const v = els['wv-edit-url-input'].value.trim();
+        const status = els['wv-edit-status'];
+        if (!v) {
+            status.textContent = '';
+            status.className = 'yt-status';
+            return;
+        }
+        const id = U.extractYouTubeVideoId(v);
+        if (id) {
+            const start = U.extractYouTubeStartSeconds(v);
+            status.textContent = start > 0
+                ? `✓ 유튜브 ID 확인됨 (${id}, ${U.formatTime(start)}부터)`
+                : `✓ 유튜브 ID 확인됨 (${id})`;
+            status.className = 'yt-status ok';
+        } else if (U.sanitizeUrl(v)) {
+            status.textContent = '✓ 일반 웹 링크로 열립니다.';
+            status.className = 'yt-status ok';
+        } else {
+            status.textContent = '⚠ http:// 또는 https://로 시작하는 링크를 입력해주세요.';
+            status.className = 'yt-status bad';
+        }
+    }
+
+    function openWorshipVideoEditor(song) {
+        if (!song) return;
+        editingWorshipVideoSong = song;
+        els['wv-edit-subtitle'].textContent = `${U.formatServiceDate(song.serviceDate, true)} · ${song.title}`;
+        els['wv-edit-url-input'].value = song.worshipVideoUrl || '';
+        els['wv-edit-delete-btn'].classList.toggle('hidden', !song.worshipVideoUrl);
+        updateWorshipVideoEditStatus();
+        els['worship-video-edit-modal'].classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => els['wv-edit-url-input'].focus(), 60);
+    }
+
+    function closeWorshipVideoEditor() {
+        editingWorshipVideoSong = null;
+        if (!els['worship-video-edit-modal']) return;
+        els['worship-video-edit-modal'].classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+
+    async function saveWorshipVideoFromModal(newUrl) {
+        const song = editingWorshipVideoSong;
+        if (!song) return;
+        const trimmed = (newUrl || '').trim();
+        if (trimmed && !U.sanitizeUrl(trimmed)) {
+            U.showToast('http:// 또는 https://로 시작하는 링크를 입력해주세요.');
+            return;
+        }
+
+        els['wv-edit-save-btn'].disabled = true;
+        els['wv-edit-delete-btn'].disabled = true;
+        try {
+            await DB.updateWeeklySongWorshipVideo(song.id, trimmed);
+            U.showToast(trimmed ? '예배 영상 링크가 저장되었습니다.' : '예배 영상 링크가 삭제되었습니다.');
+            closeWorshipVideoEditor();
+        } catch (err) {
+            U.showToast('저장 실패: ' + err.message);
+        } finally {
+            els['wv-edit-save-btn'].disabled = false;
+            els['wv-edit-delete-btn'].disabled = false;
+        }
+    }
+
+    function createArchiveSongCardEl(song) {
+        const wrapper = document.createElement('li');
+        wrapper.className = 'archive-song-card';
+
+        const mainRow = document.createElement('div');
+        mainRow.className = 'song-item archive-song-main';
+        const meta = buildSongMetaTags(song, { showWorshipBadge: false });
+        mainRow.innerHTML = `
+            <div class="song-item-icon">
+                <i class="material-icons">music_note</i>
+            </div>
+            <div class="song-item-info">
+                <div class="song-item-title">${U.escapeHtml(song.title)}</div>
+                ${meta ? `<div class="song-item-meta">${meta}</div>` : ''}
+            </div>
+            <i class="material-icons song-item-arrow">chevron_right</i>
+        `;
+        mainRow.onclick = () => openDetail('weekly', song.id, 'archive');
+        wrapper.appendChild(mainRow);
+
+        const actionsBar = document.createElement('div');
+        actionsBar.className = 'archive-song-actions';
+
+        if (song.worshipVideoUrl) {
+            const watchBtn = document.createElement('button');
+            watchBtn.type = 'button';
+            watchBtn.className = 'archive-video-btn';
+            watchBtn.innerHTML = '<i class="material-icons">smart_display</i><span>예배 영상 보기</span>';
+            watchBtn.onclick = (e) => {
+                e.stopPropagation();
+                openWorshipVideoViewer(song);
+            };
+            actionsBar.appendChild(watchBtn);
+
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'archive-video-edit-btn';
+            editBtn.title = '예배 영상 링크 수정';
+            editBtn.innerHTML = '<i class="material-icons">edit</i><span>링크 수정</span>';
+            editBtn.onclick = (e) => {
+                e.stopPropagation();
+                Admin.ensureUnlocked(() => openWorshipVideoEditor(song));
+            };
+            actionsBar.appendChild(editBtn);
+        } else {
+            const addBtn = document.createElement('button');
+            addBtn.type = 'button';
+            addBtn.className = 'archive-video-add-btn';
+            addBtn.innerHTML = '<i class="material-icons">video_call</i><span>예배 영상 링크 추가</span>';
+            addBtn.onclick = (e) => {
+                e.stopPropagation();
+                Admin.ensureUnlocked(() => openWorshipVideoEditor(song));
+            };
+            actionsBar.appendChild(addBtn);
+        }
+
+        wrapper.appendChild(actionsBar);
+        return wrapper;
+    }
+
     function renderArchiveView() {
-        const thisSundayKey = U.getUpcomingSundays(1)[0].dateKey;
+        const todayKey = U.getKstTodayKey();
         const q = (state.archiveQuery || '').trim().toLowerCase();
 
         const pastSongs = state.weeklySongs
-            .filter((s) => s.serviceDate && s.serviceDate < thisSundayKey)
+            .filter((s) => s.serviceDate && s.serviceDate < todayKey)
             .filter((s) => {
                 if (!q) return true;
                 return (s.title || '').toLowerCase().includes(q)
@@ -257,9 +468,7 @@
             const ul = document.createElement('ul');
             ul.className = 'song-list';
             songs.forEach((song) => {
-                ul.appendChild(createSongItemEl(song, () => {
-                    openDetail('weekly', song.id, 'archive');
-                }));
+                ul.appendChild(createArchiveSongCardEl(song));
             });
             groupEl.appendChild(ul);
             container.appendChild(groupEl);
@@ -361,6 +570,13 @@
                 els['detail-date-pill'].classList.remove('hidden');
             } else {
                 els['detail-date-pill'].classList.add('hidden');
+            }
+
+            if (state.detailContext.source === 'weekly' && song.worshipVideoUrl) {
+                els['detail-worship-video-bar'].classList.remove('hidden');
+                els['detail-worship-video-btn'].onclick = () => openWorshipVideoViewer(song);
+            } else {
+                els['detail-worship-video-bar'].classList.add('hidden');
             }
         }
     }
@@ -553,6 +769,44 @@
             state.archiveQuery = e.target.value;
             renderArchiveView();
         };
+
+        // 예배 영상 보기 모달
+        els['wv-close-btn'].onclick = closeWorshipVideoViewer;
+        els['wv-dismiss-btn'].onclick = closeWorshipVideoViewer;
+        els['worship-video-modal'].onclick = (e) => {
+            if (e.target === els['worship-video-modal']) closeWorshipVideoViewer();
+        };
+
+        // 예배 영상 링크 추가/수정 모달
+        els['wv-edit-cancel-btn'].onclick = closeWorshipVideoEditor;
+        els['wv-edit-save-btn'].onclick = () => saveWorshipVideoFromModal(els['wv-edit-url-input'].value);
+        els['wv-edit-delete-btn'].onclick = () => {
+            if (!editingWorshipVideoSong) return;
+            if (!confirm('등록된 예배 영상 링크를 삭제할까요?')) return;
+            saveWorshipVideoFromModal('');
+        };
+        els['wv-edit-url-input'].addEventListener('input', updateWorshipVideoEditStatus);
+        els['wv-edit-url-input'].onkeydown = (e) => {
+            if (e.key === 'Enter') saveWorshipVideoFromModal(els['wv-edit-url-input'].value);
+        };
+        els['worship-video-edit-modal'].onclick = (e) => {
+            if (e.target === els['worship-video-edit-modal']) closeWorshipVideoEditor();
+        };
+
+        // 날짜 변경(자정/주일 경과) 자동 감지 → 이번주/다음주/다다음주/다다다음주 자동 롤오버
+        const checkDateRollover = () => {
+            const currentKey = U.getKstTodayKey();
+            if (currentKey !== lastDateKey) {
+                lastDateKey = currentKey;
+                renderViews();
+                Admin.refresh();
+            }
+        };
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) checkDateRollover();
+        });
+        window.addEventListener('focus', checkDateRollover);
+        setInterval(checkDateRollover, 60 * 1000);
 
         // 단일 popstate 핸들러
         window.addEventListener('popstate', (e) => {
