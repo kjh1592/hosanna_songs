@@ -430,11 +430,12 @@
                 const videoBadge = song.worshipVideoUrl
                     ? ' <span class="meta-tag meta-tag--yt" style="vertical-align:middle;">예배영상</span>'
                     : '';
+            const songbookMeta = song.songbook ? `${song.songbook} · ` : '';
                 return `
                 <div class="admin-song-row">
                     <div class="admin-song-info">
                         <div class="admin-song-title">${idx + 1}. ${U.escapeHtml(song.title)}${videoBadge}</div>
-                        <div class="admin-song-meta">${U.escapeHtml(countMediaSummary(song))}</div>
+                        <div class="admin-song-meta">${U.escapeHtml(songbookMeta + countMediaSummary(song))}</div>
                     </div>
                     <div class="admin-song-actions">
                         <button type="button" class="mini-icon-btn" data-move="up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''} title="위로">
@@ -641,7 +642,7 @@
                 <div class="admin-song-row">
                     <div class="admin-song-info">
                         <div class="admin-song-title">${U.escapeHtml(song.title)}</div>
-                        <div class="admin-song-meta">${U.escapeHtml(countMediaSummary(song))}</div>
+                        <div class="admin-song-meta">${U.escapeHtml((song.songbook ? `${song.songbook} · ` : '') + countMediaSummary(song))}</div>
                     </div>
                     <div class="admin-song-actions">
                         <button type="button" class="mini-icon-btn" data-cmove="up" data-idx="${idx}" ${idx === 0 || needsMigration ? 'disabled' : ''} title="위로">
@@ -766,6 +767,7 @@
         const isWeekly = ctx.mode === 'weekly';
         const song = ctx.song || {
             title: '',
+            songbook: '',
             composer: '',
             order: typeof ctx.defaultOrder === 'number' ? ctx.defaultOrder : 1,
             serviceDate: ctx.serviceDate || selectedWeekDate,
@@ -816,6 +818,11 @@
                 <div class="field">
                     <label for="edit-title">곡 제목 *</label>
                     <input id="edit-title" type="text" class="input" value="${U.escapeHtml(song.title)}" placeholder="예: 주님을 찬양하라">
+                </div>
+
+                <div class="field">
+                    <label for="edit-songbook">찬양집 정보 (선택)</label>
+                    <input id="edit-songbook" type="text" class="input" value="${U.escapeHtml(song.songbook || '')}" placeholder="예: 시온성가 12집 35쪽, 새찬송가 1장">
                 </div>
 
                 <div class="field-row-2">
@@ -924,6 +931,7 @@
 
             const payload = {
                 title,
+                songbook: document.getElementById('edit-songbook').value.trim(),
                 composer: document.getElementById('edit-composer').value.trim(),
                 order: parseInt(document.getElementById('edit-order').value, 10) || 0,
                 media: U.cleanMediaPayload(rawMedia)

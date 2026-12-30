@@ -43,7 +43,7 @@
             'weekly-view', 'weekly-cards-container', 'open-archive-btn', 'archive-count-label',
             'archive-view', 'archive-back-btn', 'archive-search-input', 'archive-list-container',
             'cantata-view', 'cantata-title', 'cantata-source-link', 'cantata-song-list', 'cantata-empty',
-            'detail-view', 'detail-back-btn', 'detail-date-pill', 'detail-title', 'detail-composer',
+            'detail-view', 'detail-back-btn', 'detail-date-pill', 'detail-title', 'detail-songbook', 'detail-composer',
             'detail-worship-video-bar', 'detail-worship-video-btn',
             'worship-video-modal', 'wv-modal-title', 'wv-modal-subtitle', 'wv-player-container',
             'wv-external-link', 'wv-close-btn', 'wv-dismiss-btn',
@@ -128,6 +128,9 @@
         const tags = [];
         if (opts.dateTag) {
             tags.push(`<span class="meta-tag meta-tag--date">${U.escapeHtml(opts.dateTag)}</span>`);
+        }
+        if (song.songbook) {
+            tags.push(`<span class="meta-tag meta-tag--songbook"><i class="material-icons">menu_book</i>${U.escapeHtml(song.songbook)}</span>`);
         }
         if (song.composer) {
             tags.push(`<span>${U.escapeHtml(song.composer)}</span>`);
@@ -428,6 +431,7 @@
             .filter((s) => {
                 if (!q) return true;
                 return (s.title || '').toLowerCase().includes(q)
+                    || (s.songbook || '').toLowerCase().includes(q)
                     || (s.composer || '').toLowerCase().includes(q)
                     || (s.serviceDate || '').includes(q);
             })
@@ -557,6 +561,14 @@
             }
             els['detail-view'].classList.remove('hidden');
             els['detail-title'].textContent = song.title;
+
+            if (song.songbook) {
+                els['detail-songbook'].innerHTML = `<i class="material-icons">menu_book</i><span>${U.escapeHtml(song.songbook)}</span>`;
+                els['detail-songbook'].classList.remove('hidden');
+            } else {
+                els['detail-songbook'].textContent = '';
+                els['detail-songbook'].classList.add('hidden');
+            }
 
             if (song.composer) {
                 els['detail-composer'].textContent = song.composer;

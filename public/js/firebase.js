@@ -158,6 +158,7 @@
         const data = {
             serviceDate: payload.serviceDate,
             title: payload.title.trim(),
+            songbook: (payload.songbook || '').trim(),
             composer: (payload.composer || '').trim(),
             order: Number(payload.order) || 0,
             media: payload.media || {},
@@ -186,6 +187,7 @@
     async function saveCantataSong(cantataType, songId, payload) {
         const data = {
             title: payload.title.trim(),
+            songbook: (payload.songbook || '').trim(),
             composer: (payload.composer || '').trim(),
             order: Number(payload.order) || 0,
             media: payload.media || {},
@@ -238,6 +240,7 @@
             const docId = song.id || `song-${String(idx).padStart(3, '0')}`;
             batch.set(col.doc(docId), {
                 title: song.title || `곡 ${idx + 1}`,
+                songbook: song.songbook || '',
                 composer: song.composer || '',
                 order: typeof song.order === 'number' ? song.order : idx,
                 media: song.media || {},
