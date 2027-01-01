@@ -15,7 +15,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="/css/app.css?v=3" rel="stylesheet">
+    <link href="/css/app.css?v=10" rel="stylesheet">
 </head>
 
 <body data-theme="weekly">
@@ -26,6 +26,13 @@
             <h1 id="header-title" class="app-title">호산나 찬양대 연습실</h1>
             <div class="header-actions">
                 <span id="d-day-badge" class="d-day-badge hidden" role="button" tabindex="0" title="관리자 설정"></span>
+                <button id="orientation-toggle-btn" type="button" class="orientation-btn" aria-label="가로 화면으로 전환" title="가로 화면으로 전환">
+                    <i id="orientation-toggle-icon" class="material-icons">stay_current_portrait</i>
+                    <span id="orientation-toggle-label">세로</span>
+                </button>
+                <button id="fullscreen-toggle-btn" type="button" class="icon-btn hidden" aria-label="전체 화면" title="전체 화면">
+                    <i id="fullscreen-toggle-icon" class="material-icons">fullscreen</i>
+                </button>
                 <button id="pwa-header-install-btn" type="button" class="icon-btn hidden" aria-label="홈 화면에 앱 설치" title="홈 화면에 앱 설치">
                     <i class="material-icons">download_for_offline</i>
                 </button>
@@ -309,10 +316,10 @@
     <!-- 앱 스크립트 -->
     <script src="/js/utils.js"></script>
     <script src="/js/firebase.js"></script>
-    <script src="/js/player.js"></script>
+    <script src="/js/player.js?v=2"></script>
     <script src="/js/admin.js"></script>
     <script src="/js/app.js"></script>
-    <script src="/js/pwa.js?v=3"></script>
+    <script src="/js/pwa.js?v=12"></script>
 </body>
 
 </html>

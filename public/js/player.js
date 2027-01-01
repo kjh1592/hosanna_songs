@@ -553,8 +553,30 @@
         renderMediaTypeButtons(selected);
     }
 
+    function togglePlay() {
+        if (ytPlayer && ytReady && typeof ytPlayer.getPlayerState === 'function') {
+            const st = ytPlayer.getPlayerState();
+            if (typeof YT !== 'undefined' && YT.PlayerState && st === YT.PlayerState.PLAYING) {
+                ytPlayer.pauseVideo();
+            } else {
+                ytPlayer.playVideo();
+            }
+            return true;
+        }
+        if (currentMediaEl) {
+            if (currentMediaEl.paused) {
+                currentMediaEl.play().catch(() => {});
+            } else {
+                currentMediaEl.pause();
+            }
+            return true;
+        }
+        return false;
+    }
+
     global.HosannaPlayer = {
         loadSong,
-        stop
+        stop,
+        togglePlay
     };
 })(window);

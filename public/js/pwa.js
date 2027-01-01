@@ -4,9 +4,6 @@
 (function () {
     'use strict';
 
-    const DISMISS_KEY = 'hosanna_pwa_banner_dismissed_at';
-    const DISMISS_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7일
-
     let deferredPrompt = null;
     let promptReadyCallback = null;
 
@@ -30,25 +27,6 @@
             window.matchMedia('(display-mode: standalone)').matches ||
             window.navigator.standalone === true
         );
-    }
-
-    function isDismissedRecently() {
-        try {
-            const raw = localStorage.getItem(DISMISS_KEY);
-            if (!raw) return false;
-            const ts = Number(raw);
-            return Number.isFinite(ts) && (Date.now() - ts) < DISMISS_TTL_MS;
-        } catch {
-            return false;
-        }
-    }
-
-    function saveDismiss() {
-        try {
-            localStorage.setItem(DISMISS_KEY, String(Date.now()));
-        } catch {
-            // ignore storage errors
-        }
     }
 
     function detectEnvironment() {
@@ -96,8 +74,7 @@
             });
         }
 
-        function showBanner(message, buttonLabel, onAction, forceShow) {
-            if (!forceShow && isDismissedRecently()) return;
+        function showBanner(message, buttonLabel, onAction) {
             textEl.textContent = message;
             if (buttonLabel && onAction) {
                 actionBtn.textContent = buttonLabel;
@@ -140,9 +117,9 @@
             );
         }
 
+        // 닫기 버튼은 현재 화면에서만 숨김 (앱 설치 전까지는 다시 열면 표시)
         closeBtn.addEventListener('click', () => {
             banner.classList.add('hidden');
-            saveDismiss();
         });
 
         // 1. 카카오톡 / 인앱 브라우저 안내
@@ -181,7 +158,7 @@
                 if (deferredPrompt) {
                     triggerNativeInstall();
                 } else {
-                    showBanner(samsungMsg, null, null, true);
+                    showBanner(samsungMsg, null, null);
                 }
             });
             showBanner(samsungMsg, null, null);
@@ -202,9 +179,191 @@
         });
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initInstallUI);
-    } else {
+    function initOrientationToggle() {
+        const btn = document.getElementById('orientation-toggle-btn');
+        const iconEl = document.getElementById('orientation-toggle-icon');
+        const labelEl = document.getElementById('orientation-toggle-label');
+        const mainEl = document.querySelector('.app-main');
+        if (!btn) return;
+
+        const env = detectEnvironment();
+        const notify = (msg) => {
+            if (window.HosannaUtils && typeof window.HosannaUtils.showToast === 'function') {
+                window.HosannaUtils.showToast(msg, 2800);
+            }
+        };
+
+        // 카카오톡 등 인앱 브라우저 WebView에서 CSS 90° 회전 시 .app-main 터치 스크롤 보정
+        if (env.isKakao || env.isOtherInApp) {
+            document.documentElement.classList.add('inapp-scroll');
+            let startX = 0;
+            let lastX = 0;
+            let isDragging = false;
+
+            document.addEventListener('touchstart', (e) => {
+                if (!document.documentElement.classList.contains('force-landscape')) return;
+                if (!e.touches || e.touches.length !== 1) return;
+                const target = e.target;
+                if (target && target.closest && target.closest('input[type="range"], textarea, select')) return;
+                startX = e.touches[0].clientX;
+                lastX = startX;
+                isDragging = false;
+            }, { passive: true });
+
+            document.addEventListener('touchmove', (e) => {
+                if (!document.documentElement.classList.contains('force-landscape')) return;
+                if (!e.touches || e.touches.length !== 1) return;
+                const target = e.target;
+                if (target && target.closest && target.closest('input[type="range"], textarea, select')) return;
+
+                const curX = e.touches[0].clientX;
+                const dx = curX - lastX;
+                if (!isDragging && Math.abs(curX - startX) > 6) {
+                    isDragging = true;
+                }
+                if (isDragging && mainEl) {
+                    if (e.cancelable) e.preventDefault();
+                    mainEl.scrollTop += dx * 1.3;
+                    lastX = curX;
+                }
+            }, { passive: false });
+
+            // 유튜브 iframe 위에서 터치 스크롤이 동작하도록 pointer-events를 끈 대신,
+            // 드래그가 아닌 탭일 때는 재생/일시정지 토글
+            const mediaPlayerEl = document.getElementById('media-player');
+            if (mediaPlayerEl) {
+                mediaPlayerEl.addEventListener('click', () => {
+                    if (!document.documentElement.classList.contains('force-landscape')) return;
+                    if (isDragging) return;
+                    if (window.HosannaPlayer && typeof window.HosannaPlayer.togglePlay === 'function') {
+                        window.HosannaPlayer.togglePlay();
+                    }
+                });
+            }
+        }
+
+        const mql = window.matchMedia('(orientation: landscape)');
+        const isCssLandscape = () => document.documentElement.classList.contains('force-landscape');
+        const updateButtonUI = () => {
+            const isLandscape = mql.matches || isCssLandscape();
+            const ariaLabel = isLandscape ? '세로 화면으로 전환' : '가로 화면으로 전환';
+            btn.setAttribute('aria-label', ariaLabel);
+            btn.setAttribute('title', ariaLabel);
+            btn.classList.toggle('is-landscape', isLandscape);
+            if (iconEl) {
+                iconEl.textContent = isLandscape ? 'stay_current_landscape' : 'stay_current_portrait';
+            }
+            if (labelEl) {
+                labelEl.textContent = isLandscape ? '가로' : '세로';
+            }
+        };
+        updateButtonUI();
+        if (typeof mql.addEventListener === 'function') {
+            mql.addEventListener('change', () => {
+                if (mql.matches && isCssLandscape()) {
+                    document.documentElement.classList.remove('force-landscape');
+                }
+                updateButtonUI();
+            });
+        }
+
+        btn.addEventListener('click', async () => {
+            btn.blur();
+
+            if (isCssLandscape()) {
+                document.documentElement.classList.remove('force-landscape');
+                updateButtonUI();
+                notify('세로 모드로 전환했습니다.');
+                return;
+            }
+
+            const target = mql.matches ? 'portrait' : 'landscape';
+
+            // 전체 화면으로 강제 전환하지 않고 네이티브 회전(앱 모드 등)만 시도 후,
+            // 지원되지 않으면 스마트폰 네비게이션이 유지되는 CSS 가로 회전 사용
+            if (isStandalone() && screen.orientation && typeof screen.orientation.lock === 'function') {
+                try {
+                    await screen.orientation.lock(target);
+                    updateButtonUI();
+                    notify(target === 'landscape' ? '가로 모드로 전환했습니다.' : '세로 모드로 전환했습니다.');
+                    return;
+                } catch {
+                    // 네이티브 회전 실패 시 CSS 가로 회전 폴백 사용
+                }
+            }
+
+            if (target === 'landscape') {
+                document.documentElement.classList.add('force-landscape');
+                updateButtonUI();
+                notify('가로 모드로 전환했습니다.');
+            } else {
+                notify('기기의 자동 회전으로 가로 상태입니다. 기기를 세로로 돌려주세요.');
+            }
+        });
+    }
+
+    function initFullscreenToggle() {
+        const btn = document.getElementById('fullscreen-toggle-btn');
+        const iconEl = document.getElementById('fullscreen-toggle-icon');
+        if (!btn) return;
+
+        const docEl = document.documentElement;
+        const reqFs = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+        const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
+        if (typeof reqFs !== 'function' || isStandalone()) return;
+
+        btn.classList.remove('hidden');
+
+        const notify = (msg) => {
+            if (window.HosannaUtils && typeof window.HosannaUtils.showToast === 'function') {
+                window.HosannaUtils.showToast(msg, 2400);
+            }
+        };
+
+        const getFsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+        const updateFsUI = () => {
+            const isFs = Boolean(getFsEl());
+            const label = isFs ? '기본 화면으로 복귀' : '전체 화면';
+            btn.setAttribute('aria-label', label);
+            btn.setAttribute('title', label);
+            if (iconEl) {
+                iconEl.textContent = isFs ? 'fullscreen_exit' : 'fullscreen';
+            }
+        };
+        updateFsUI();
+
+        document.addEventListener('fullscreenchange', updateFsUI);
+        document.addEventListener('webkitfullscreenchange', updateFsUI);
+
+        btn.addEventListener('click', async () => {
+            btn.blur();
+            try {
+                if (getFsEl()) {
+                    if (typeof exitFs === 'function') {
+                        await exitFs.call(document);
+                    }
+                    updateFsUI();
+                    notify('기본 화면으로 복귀했습니다.');
+                } else {
+                    await reqFs.call(docEl);
+                    updateFsUI();
+                    notify('전체 화면으로 전환했습니다.');
+                }
+            } catch {
+                notify('이 브라우저에서는 전체 화면 전환을 지원하지 않습니다.');
+            }
+        });
+    }
+
+    function initAll() {
         initInstallUI();
+        initOrientationToggle();
+        initFullscreenToggle();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initAll);
+    } else {
+        initAll();
     }
 })();
