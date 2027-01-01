@@ -6,10 +6,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#1E3A5F" id="theme-color-meta">
     <title>호산나 찬양대 연습실</title>
+    <link rel="manifest" href="/manifest.json">
     <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="호산나 연습실">
+    <meta name="mobile-web-app-capable" content="yes">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="/css/app.css" rel="stylesheet">
+    <link href="/css/app.css?v=3" rel="stylesheet">
 </head>
 
 <body data-theme="weekly">
@@ -20,6 +26,9 @@
             <h1 id="header-title" class="app-title">호산나 찬양대 연습실</h1>
             <div class="header-actions">
                 <span id="d-day-badge" class="d-day-badge hidden" role="button" tabindex="0" title="관리자 설정"></span>
+                <button id="pwa-header-install-btn" type="button" class="icon-btn hidden" aria-label="홈 화면에 앱 설치" title="홈 화면에 앱 설치">
+                    <i class="material-icons">download_for_offline</i>
+                </button>
                 <button id="admin-open-btn" type="button" class="icon-btn" aria-label="관리자 설정" title="관리자 설정">
                     <i class="material-icons">settings</i>
                 </button>
@@ -29,6 +38,22 @@
 
     <!-- 메인 영역 -->
     <main class="app-main">
+        <!-- PWA 설치 / 인앱 브라우저 안내 배너 -->
+        <aside id="pwa-install-banner" class="pwa-banner hidden" role="region" aria-label="앱 설치 안내">
+            <div class="pwa-banner-top">
+                <div class="pwa-banner-icon-wrap" aria-hidden="true">
+                    <i class="material-icons pwa-banner-icon">install_mobile</i>
+                </div>
+                <p id="pwa-install-text" class="pwa-banner-text"></p>
+                <button id="pwa-install-close-btn" type="button" class="pwa-banner-close" aria-label="안내 닫기">
+                    <i class="material-icons">close</i>
+                </button>
+            </div>
+            <div id="pwa-banner-actions" class="pwa-banner-actions hidden">
+                <button id="pwa-install-action-btn" type="button" class="btn btn-primary btn-sm pwa-install-btn">앱 설치하기</button>
+            </div>
+        </aside>
+
         <!-- 공지사항 -->
         <section id="announcement-card" class="card announcement-card">
             <div class="announcement-header">
@@ -189,6 +214,50 @@
         </div>
     </div>
 
+    <!-- 아이폰 홈 화면 추가 안내 모달 -->
+    <div id="ios-install-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ios-install-title">
+        <div class="modal-card ios-guide-card">
+            <h2 id="ios-install-title" class="modal-title" style="display:flex;align-items:center;gap:8px;">
+                <i class="material-icons" style="color:var(--primary);">install_mobile</i>
+                <span>아이폰 앱 설치 방법</span>
+            </h2>
+            <p class="ios-guide-desc">Safari에서 아래 순서대로 누르면 홈 화면에 앱 아이콘이 만들어집니다.</p>
+            <ol class="ios-guide-steps">
+                <li class="ios-guide-step">
+                    <span class="ios-step-num">1</span>
+                    <div class="ios-step-content">
+                        <strong>공유 버튼 누르기</strong>
+                        <span>화면 맨 아래(또는 주소창 옆)의 <span class="ios-inline-badge"><i class="material-icons">ios_share</i> 공유</span> 버튼을 누르세요.</span>
+                    </div>
+                </li>
+                <li class="ios-guide-step">
+                    <span class="ios-step-num">2</span>
+                    <div class="ios-step-content">
+                        <strong>홈 화면에 추가 선택</strong>
+                        <span>열린 메뉴를 위로 올려 <span class="ios-inline-badge"><i class="material-icons">add_box</i> 홈 화면에 추가</span>를 누르세요.</span>
+                    </div>
+                </li>
+                <li class="ios-guide-step">
+                    <span class="ios-step-num">3</span>
+                    <div class="ios-step-content">
+                        <strong>오른쪽 위 '추가' 누르기</strong>
+                        <span>바탕화면에 <strong>호산나 연습실</strong> 아이콘이 생성됩니다.</span>
+                    </div>
+                </li>
+            </ol>
+            <div class="ios-safari-bar-hint" aria-hidden="true">
+                <span class="ios-bar-icon"><i class="material-icons">arrow_back_ios</i></span>
+                <span class="ios-bar-icon"><i class="material-icons">arrow_forward_ios</i></span>
+                <span class="ios-bar-share-highlight"><i class="material-icons">ios_share</i></span>
+                <span class="ios-bar-icon"><i class="material-icons">menu_book</i></span>
+                <span class="ios-bar-icon"><i class="material-icons">tab</i></span>
+            </div>
+            <div class="modal-actions">
+                <button id="ios-install-close-btn" type="button" class="btn btn-primary" style="width:100%;">확인</button>
+            </div>
+        </div>
+    </div>
+
     <!-- 관리자 비밀번호 모달 -->
     <div id="password-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pw-modal-title">
         <div class="modal-card">
@@ -243,6 +312,7 @@
     <script src="/js/player.js"></script>
     <script src="/js/admin.js"></script>
     <script src="/js/app.js"></script>
+    <script src="/js/pwa.js?v=3"></script>
 </body>
 
 </html>

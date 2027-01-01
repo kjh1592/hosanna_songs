@@ -1761,3 +1761,205 @@ details[open] > .admin-details-summary::after {
         font-size: 0.95rem;
     }
 }
+
+/* ==================== PWA Install Banner ==================== */
+.pwa-banner {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: linear-gradient(135deg, var(--surface) 0%, var(--accent-soft) 100%);
+    border: 1px solid var(--accent-border);
+    border-radius: var(--radius-lg);
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow-card);
+}
+
+.pwa-banner-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.pwa-banner-icon-wrap {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--primary);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.pwa-banner-icon {
+    font-size: 19px;
+}
+
+.pwa-banner-text {
+    margin: 0;
+    flex: 1;
+    min-width: 0;
+    font-size: 0.84rem;
+    line-height: 1.48;
+    color: var(--text);
+    word-break: keep-all;
+}
+
+.pwa-banner-close {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin: -2px -4px 0 0;
+}
+
+.pwa-banner-close:hover,
+.pwa-banner-close:active {
+    background: rgba(15, 23, 42, 0.08);
+}
+
+.pwa-banner-close .material-icons {
+    font-size: 18px;
+}
+
+.pwa-banner-actions {
+    display: flex;
+    justify-content: flex-end;
+    padding-left: 44px;
+}
+
+.pwa-install-btn {
+    border-radius: 999px;
+    padding: 0 16px;
+    min-height: 34px;
+    font-size: 0.82rem;
+    box-shadow: 0 2px 6px rgba(30, 58, 95, 0.2);
+}
+
+@media (max-width: 480px) {
+    .pwa-banner-actions {
+        padding-left: 0;
+    }
+    .pwa-install-btn {
+        width: 100%;
+    }
+}
+
+/* ==================== iOS Install Guide Modal ==================== */
+.ios-guide-desc {
+    margin: 0 0 14px;
+    font-size: 0.86rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+    word-break: keep-all;
+}
+
+.ios-guide-steps {
+    list-style: none;
+    margin: 0 0 14px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ios-guide-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+
+.ios-step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #FFFFFF;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.ios-step-content {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 0.84rem;
+    line-height: 1.48;
+    color: var(--text);
+    word-break: keep-all;
+}
+
+.ios-step-content strong {
+    font-size: 0.88rem;
+    color: var(--primary-strong);
+}
+
+.ios-inline-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 7px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    color: var(--primary);
+    font-weight: 600;
+    font-size: 0.8rem;
+    vertical-align: middle;
+}
+
+.ios-inline-badge .material-icons {
+    font-size: 14px;
+}
+
+.ios-safari-bar-hint {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 8px 12px;
+    margin-bottom: 14px;
+    background: #F1F5F9;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: #94A3B8;
+}
+
+.ios-bar-icon .material-icons {
+    font-size: 18px;
+}
+
+.ios-bar-share-highlight {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 0 4px rgba(30, 58, 95, 0.18);
+}
+
+.ios-bar-share-highlight .material-icons {
+    font-size: 20px;
+}
