@@ -8,8 +8,6 @@
     const U = global.HosannaUtils;
     const DB = global.HosannaDB;
 
-    const AUTH_SESSION_KEY = 'hosanna_admin_unlocked';
-
     let getStateFn = null;
     let onCloseFn = null;
     let onBeforeOpenFn = null;
@@ -19,9 +17,33 @@
     let selectedCantataType = 'christmas';
     let editingSong = null; // { mode: 'weekly'|'easter'|'christmas', song: obj|null, serviceDate?: string }
     let pendingAfterUnlock = null;
+    let currentAdminUser = null;
 
     function isUnlocked() {
-        return sessionStorage.getItem(AUTH_SESSION_KEY) === '1';
+        return !!currentAdminUser;
+    }
+
+    function updateAdminHeaderIdentity() {
+        const emailEl = document.getElementById('admin-user-email');
+        if (!emailEl) return;
+        emailEl.textContent = currentAdminUser && currentAdminUser.email
+            ? currentAdminUser.email
+            : '';
+        emailEl.classList.toggle('hidden', !emailEl.textContent);
+    }
+
+    function setLoginError(msg) {
+        const errEl = document.getElementById('admin-login-error');
+        if (!errEl) return;
+        errEl.textContent = msg || '';
+        errEl.classList.toggle('hidden', !msg);
+    }
+
+    function setLoginInfo(msg) {
+        const infoEl = document.getElementById('admin-login-info');
+        if (!infoEl) return;
+        infoEl.textContent = msg || '';
+        infoEl.classList.toggle('hidden', !msg);
     }
 
     function ensureUnlocked(callback) {
@@ -48,44 +70,107 @@
             return;
         }
         const modal = document.getElementById('password-modal');
-        const input = document.getElementById('admin-password-input');
-        if (!modal || !input) return;
-        input.value = '';
+        const emailInput = document.getElementById('admin-email-input');
+        const pwInput = document.getElementById('admin-password-input');
+        const pwToggleIcon = document.getElementById('pw-toggle-icon');
+        if (!modal || !pwInput) return;
+
+        pwInput.value = '';
+        pwInput.type = 'password';
+        if (pwToggleIcon) pwToggleIcon.textContent = 'visibility';
+        setLoginError('');
+        setLoginInfo('');
+
+        if (!DB.isAuthConfigured()) {
+            setLoginError('Firebase 인증 설정(apiKey)이 필요합니다. public/js/firebase.js를 확인해주세요.');
+        }
+
         modal.classList.remove('hidden');
-        setTimeout(() => input.focus(), 60);
+        setTimeout(() => {
+            if (emailInput && !emailInput.value.trim()) {
+                emailInput.focus();
+            } else {
+                pwInput.focus();
+            }
+        }, 60);
     }
 
     function closePasswordDialog() {
         pendingAfterUnlock = null;
+        setLoginError('');
+        setLoginInfo('');
         const modal = document.getElementById('password-modal');
         if (modal) modal.classList.add('hidden');
     }
 
     async function handlePasswordSubmit() {
-        const input = document.getElementById('admin-password-input');
+        const emailInput = document.getElementById('admin-email-input');
+        const pwInput = document.getElementById('admin-password-input');
         const btn = document.getElementById('pw-submit-btn');
-        if (!input || !btn) return;
+        if (!emailInput || !pwInput || !btn) return;
 
-        const val = input.value;
+        const email = emailInput.value.trim();
+        const password = pwInput.value;
+        setLoginError('');
+        setLoginInfo('');
+
+        if (!email) {
+            setLoginError('이메일을 입력해주세요.');
+            emailInput.focus();
+            return;
+        }
+        if (!password) {
+            setLoginError('비밀번호를 입력해주세요.');
+            pwInput.focus();
+            return;
+        }
+
         btn.disabled = true;
+        btn.textContent = '로그인 중...';
         try {
-            const ok = await DB.verifyAdminPassword(val);
-            if (ok) {
-                sessionStorage.setItem(AUTH_SESSION_KEY, '1');
-                const cb = pendingAfterUnlock;
-                pendingAfterUnlock = null;
-                closePasswordDialog();
-                if (cb) {
-                    cb();
-                } else {
-                    openOverlay();
-                }
+            const user = await DB.signInAdmin(email, password);
+            currentAdminUser = user;
+            updateAdminHeaderIdentity();
+            const cb = pendingAfterUnlock;
+            pendingAfterUnlock = null;
+            closePasswordDialog();
+            if (cb) {
+                cb();
             } else {
-                U.showToast('비밀번호가 일치하지 않습니다.');
-                input.select();
+                openOverlay();
             }
+        } catch (err) {
+            setLoginError(DB.mapAuthError(err));
+            pwInput.select();
         } finally {
             btn.disabled = false;
+            btn.textContent = '로그인';
+        }
+    }
+
+    async function handlePasswordReset() {
+        const emailInput = document.getElementById('admin-email-input');
+        const resetBtn = document.getElementById('pw-reset-btn');
+        if (!emailInput || !resetBtn) return;
+
+        const email = emailInput.value.trim();
+        setLoginError('');
+        setLoginInfo('');
+
+        if (!email) {
+            setLoginError('비밀번호 재설정 메일을 받을 이메일을 입력해주세요.');
+            emailInput.focus();
+            return;
+        }
+
+        resetBtn.disabled = true;
+        try {
+            await DB.sendAdminPasswordReset(email);
+            setLoginInfo('비밀번호 재설정 메일을 전송했습니다. 메일함을 확인해주세요.');
+        } catch (err) {
+            setLoginError(DB.mapAuthError(err));
+        } finally {
+            resetBtn.disabled = false;
         }
     }
 
@@ -97,6 +182,7 @@
             selectedWeekDate = U.getUpcomingSundays(1)[0].dateKey;
         }
         editingSong = null;
+        updateAdminHeaderIdentity();
         overlay.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
         renderCurrentTab();
@@ -112,9 +198,15 @@
         }
     }
 
-    function lockAdmin() {
-        sessionStorage.removeItem(AUTH_SESSION_KEY);
-        U.showToast('관리자 잠금 처리되었습니다.');
+    async function lockAdmin() {
+        try {
+            await DB.signOutAdmin();
+        } catch (err) {
+            console.warn('Sign out warning:', err);
+        }
+        currentAdminUser = null;
+        updateAdminHeaderIdentity();
+        U.showToast('로그아웃되었습니다.');
         closeOverlay();
     }
 
@@ -251,9 +343,20 @@
 
             <div class="admin-section-card">
                 <h3 class="admin-section-title">관리자 비밀번호 변경</h3>
+                <p class="field-hint" style="margin-top:-6px;margin-bottom:10px;">
+                    로그인 계정: <strong>${U.escapeHtml((currentAdminUser && currentAdminUser.email) || '')}</strong>
+                </p>
                 <div class="field">
-                    <label for="cfg-new-pw">새 비밀번호 (4자 이상)</label>
-                    <input id="cfg-new-pw" type="password" class="input" placeholder="변경할 때만 입력">
+                    <label for="cfg-current-pw">현재 비밀번호</label>
+                    <input id="cfg-current-pw" type="password" class="input" autocomplete="current-password" placeholder="현재 비밀번호 입력">
+                </div>
+                <div class="field">
+                    <label for="cfg-new-pw">새 비밀번호 (6자 이상)</label>
+                    <input id="cfg-new-pw" type="password" class="input" autocomplete="new-password" placeholder="새 비밀번호 입력">
+                </div>
+                <div class="field">
+                    <label for="cfg-confirm-pw">새 비밀번호 확인</label>
+                    <input id="cfg-confirm-pw" type="password" class="input" autocomplete="new-password" placeholder="새 비밀번호 다시 입력">
                 </div>
                 <button id="save-pw-btn" type="button" class="btn btn-outline btn-block">비밀번호 변경</button>
             </div>
@@ -319,13 +422,44 @@
         };
 
         document.getElementById('save-pw-btn').onclick = async () => {
-            const newPw = document.getElementById('cfg-new-pw').value;
+            const currentPwEl = document.getElementById('cfg-current-pw');
+            const newPwEl = document.getElementById('cfg-new-pw');
+            const confirmPwEl = document.getElementById('cfg-confirm-pw');
+            const btn = document.getElementById('save-pw-btn');
+
+            const currentPw = currentPwEl.value;
+            const newPw = newPwEl.value;
+            const confirmPw = confirmPwEl.value;
+
+            if (!currentPw) {
+                U.showToast('현재 비밀번호를 입력해주세요.');
+                currentPwEl.focus();
+                return;
+            }
+            if (!newPw || newPw.length < 6) {
+                U.showToast('새 비밀번호는 6자 이상으로 입력해주세요.');
+                newPwEl.focus();
+                return;
+            }
+            if (newPw !== confirmPw) {
+                U.showToast('새 비밀번호가 서로 일치하지 않습니다.');
+                confirmPwEl.focus();
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = '변경 중...';
             try {
-                await DB.saveAdminPassword(newPw);
-                document.getElementById('cfg-new-pw').value = '';
+                await DB.changeAdminPassword(currentPw, newPw);
+                currentPwEl.value = '';
+                newPwEl.value = '';
+                confirmPwEl.value = '';
                 U.showToast('관리자 비밀번호가 변경되었습니다.');
             } catch (err) {
-                U.showToast(err.message);
+                U.showToast(DB.mapAuthError(err));
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '비밀번호 변경';
             }
         };
     }
@@ -983,14 +1117,43 @@
 
         const pwCancel = document.getElementById('pw-cancel-btn');
         const pwSubmit = document.getElementById('pw-submit-btn');
+        const pwReset = document.getElementById('pw-reset-btn');
+        const pwToggle = document.getElementById('pw-toggle-btn');
+        const pwToggleIcon = document.getElementById('pw-toggle-icon');
+        const emailInput = document.getElementById('admin-email-input');
         const pwInput = document.getElementById('admin-password-input');
         const pwModal = document.getElementById('password-modal');
 
         if (pwCancel) pwCancel.onclick = closePasswordDialog;
         if (pwSubmit) pwSubmit.onclick = handlePasswordSubmit;
+        if (pwReset) pwReset.onclick = handlePasswordReset;
+        if (pwToggle && pwInput) {
+            pwToggle.onclick = () => {
+                const showing = pwInput.type === 'text';
+                pwInput.type = showing ? 'password' : 'text';
+                if (pwToggleIcon) pwToggleIcon.textContent = showing ? 'visibility' : 'visibility_off';
+                pwToggle.setAttribute('aria-label', showing ? '비밀번호 표시' : '비밀번호 숨기기');
+                pwInput.focus();
+            };
+        }
+        if (emailInput) {
+            emailInput.onkeydown = (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (pwInput && !pwInput.value) {
+                        pwInput.focus();
+                    } else {
+                        handlePasswordSubmit();
+                    }
+                }
+            };
+        }
         if (pwInput) {
             pwInput.onkeydown = (e) => {
-                if (e.key === 'Enter') handlePasswordSubmit();
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handlePasswordSubmit();
+                }
             };
         }
         if (pwModal) {
@@ -998,6 +1161,30 @@
                 if (e.target === pwModal) closePasswordDialog();
             };
         }
+
+        // Firebase Auth 세션 복원 및 관리자 권한 재검증
+        DB.onAuthStateChanged(async (user) => {
+            if (!user) {
+                currentAdminUser = null;
+                updateAdminHeaderIdentity();
+                return;
+            }
+            try {
+                const allowed = await DB.checkAdminPermission(user);
+                if (allowed) {
+                    currentAdminUser = user;
+                    updateAdminHeaderIdentity();
+                } else {
+                    currentAdminUser = null;
+                    updateAdminHeaderIdentity();
+                    await DB.signOutAdmin();
+                }
+            } catch (err) {
+                console.warn('Admin session verify error:', err);
+                currentAdminUser = null;
+                updateAdminHeaderIdentity();
+            }
+        });
 
         const closeBtn = document.getElementById('admin-close-btn');
         const lockBtn = document.getElementById('admin-lock-btn');

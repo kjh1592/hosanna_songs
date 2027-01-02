@@ -1,5 +1,5 @@
 /**
- * 호산나 찬양대 연습실 - Firebase 초기화 및 Firestore 데이터 레이어
+ * 호산나 찬양대 연습실 - Firebase 초기화 및 Firestore / Auth 데이터 레이어
  */
 (function (global) {
     'use strict';
@@ -28,11 +28,18 @@
         }
     };
 
+    // Firebase 콘솔 > 프로젝트 설정 > 일반 > 내 앱(웹 앱)의 설정값을 입력하세요.
+    // Firebase Authentication을 사용하려면 apiKey와 authDomain이 필요합니다.
     const firebaseConfig = {
+        apiKey: 'AIzaSyBkeaDGukyUHc3KMIVjMlP7vc7udmjxiIQ',
+        authDomain: 'hosanna-song.firebaseapp.com',
         projectId: 'hosanna-song'
     };
 
     let db = null;
+    let auth = null;
+    let authConfigured = Boolean(firebaseConfig.apiKey);
+
     if (typeof firebase !== 'undefined' && firebase.apps) {
         if (!firebase.apps.length) {
             try {
@@ -45,6 +52,18 @@
             db = firebase.firestore();
         } catch (err) {
             console.error('Firestore init error:', err);
+        }
+        if (authConfigured && typeof firebase.auth === 'function') {
+            try {
+                auth = firebase.auth();
+                auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch((err) => {
+                    console.warn('Auth persistence warning:', err);
+                });
+            } catch (err) {
+                console.error('Firebase Auth init error:', err);
+                auth = null;
+                authConfigured = false;
+            }
         }
     }
 
@@ -97,8 +116,8 @@
         return db.collection('config').doc('app');
     }
 
-    function adminDocRef() {
-        return db.collection('config').doc('admin');
+    function adminsDocRef(uid) {
+        return db.collection('admins').doc(uid);
     }
 
     function legacyAnnouncementRef() {
@@ -109,34 +128,121 @@
         return firebase.firestore.FieldValue.serverTimestamp();
     }
 
-    async function verifyAdminPassword(entered) {
-        const trimmed = (entered || '').trim();
-        if (!trimmed) return false;
-
-        try {
-            if (db) {
-                const doc = await adminDocRef().get();
-                if (doc.exists && doc.data() && doc.data().password) {
-                    return trimmed === String(doc.data().password).trim();
-                }
-            }
-        } catch (err) {
-            console.warn('Admin password check fallback:', err);
+    function mapAuthError(err) {
+        const code = (err && err.code) || '';
+        switch (code) {
+            case 'auth/invalid-email':
+                return '올바른 이메일 주소를 입력해주세요.';
+            case 'auth/user-not-found':
+            case 'auth/wrong-password':
+            case 'auth/invalid-credential':
+            case 'auth/invalid-login-credentials':
+                return '이메일 또는 비밀번호가 올바르지 않습니다.';
+            case 'auth/too-many-requests':
+                return '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해주세요.';
+            case 'auth/user-disabled':
+                return '비활성화된 계정입니다. 관리자에게 문의하세요.';
+            case 'auth/network-request-failed':
+                return '네트워크 연결을 확인해주세요.';
+            case 'auth/weak-password':
+                return '비밀번호는 6자 이상으로 입력해주세요.';
+            case 'auth/requires-recent-login':
+                return '보안을 위해 다시 로그인한 뒤 시도해주세요.';
+            case 'auth/operation-not-allowed':
+                return 'Firebase 콘솔에서 이메일/비밀번호 로그인을 활성화해주세요.';
+            case 'auth/api-key-not-valid':
+            case 'auth/invalid-api-key':
+                return 'Firebase 웹 앱 apiKey 설정이 올바르지 않습니다.';
+            case 'permission-denied':
+                return '관리자 권한이 없거나 Firestore 보안 규칙이 설정되지 않았습니다.';
+            default:
+                return (err && err.message) || '인증 처리 중 오류가 발생했습니다.';
         }
-
-        // 초기/폴백 비밀번호 (기존 방식 호환)
-        return trimmed === 'hsn1234' || trimmed === 'admin';
     }
 
-    async function saveAdminPassword(newPassword) {
-        const trimmed = (newPassword || '').trim();
-        if (trimmed.length < 4) {
-            throw new Error('비밀번호는 4자 이상으로 입력해주세요.');
+    function isAuthConfigured() {
+        return authConfigured && !!auth;
+    }
+
+    function getCurrentUser() {
+        return auth ? auth.currentUser : null;
+    }
+
+    function onAuthStateChanged(callback) {
+        if (!auth) {
+            callback(null);
+            return () => {};
         }
-        await adminDocRef().set({
-            password: trimmed,
-            updatedAt: serverTimestamp()
-        }, { merge: true });
+        return auth.onAuthStateChanged(callback);
+    }
+
+    async function checkAdminPermission(user) {
+        if (!user || !db) return false;
+        try {
+            // Custom claim이 있으면 바로 허용
+            const tokenResult = await user.getIdTokenResult();
+            if (tokenResult && tokenResult.claims && tokenResult.claims.admin === true) {
+                return true;
+            }
+        } catch (err) {
+            console.warn('Token claim check warning:', err);
+        }
+
+        // Firestore admins/{uid} 문서 존재 여부 확인
+        const doc = await adminsDocRef(user.uid).get();
+        return doc.exists;
+    }
+
+    async function signInAdmin(email, password) {
+        if (!isAuthConfigured()) {
+            throw new Error('public/js/firebase.js에 Firebase apiKey를 먼저 설정해주세요.');
+        }
+        const trimmedEmail = (email || '').trim();
+        if (!trimmedEmail || !password) {
+            throw new Error('이메일과 비밀번호를 모두 입력해주세요.');
+        }
+        const cred = await auth.signInWithEmailAndPassword(trimmedEmail, password);
+        const allowed = await checkAdminPermission(cred.user);
+        if (!allowed) {
+            await auth.signOut();
+            throw new Error('관리자 권한이 없는 계정입니다. (admins 컬렉션 등록 필요)');
+        }
+        return cred.user;
+    }
+
+    async function signOutAdmin() {
+        if (!auth) return;
+        await auth.signOut();
+    }
+
+    async function sendAdminPasswordReset(email) {
+        if (!isAuthConfigured()) {
+            throw new Error('public/js/firebase.js에 Firebase apiKey를 먼저 설정해주세요.');
+        }
+        const trimmedEmail = (email || '').trim();
+        if (!trimmedEmail) {
+            throw new Error('비밀번호 재설정 메일을 받을 이메일을 입력해주세요.');
+        }
+        await auth.sendPasswordResetEmail(trimmedEmail);
+    }
+
+    async function changeAdminPassword(currentPassword, newPassword) {
+        if (!isAuthConfigured()) {
+            throw new Error('Firebase Authentication이 설정되지 않았습니다.');
+        }
+        const user = auth.currentUser;
+        if (!user || !user.email) {
+            throw new Error('로그인된 관리자 계정을 찾을 수 없습니다.');
+        }
+        if (!currentPassword) {
+            throw new Error('현재 비밀번호를 입력해주세요.');
+        }
+        if (!newPassword || newPassword.length < 6) {
+            throw new Error('새 비밀번호는 6자 이상으로 입력해주세요.');
+        }
+        const credential = firebase.auth.EmailAuthProvider.credential(user.email, currentPassword);
+        await user.reauthenticateWithCredential(credential);
+        await user.updatePassword(newPassword);
     }
 
     async function saveAppConfig(partialConfig) {
@@ -254,13 +360,22 @@
     global.HosannaDB = {
         DEFAULT_CONFIG,
         db,
+        auth,
         mergeConfig,
         cantataSongsRef,
         weeklySongsRef,
         configDocRef,
+        adminsDocRef,
         legacyAnnouncementRef,
-        verifyAdminPassword,
-        saveAdminPassword,
+        isAuthConfigured,
+        getCurrentUser,
+        onAuthStateChanged,
+        checkAdminPermission,
+        mapAuthError,
+        signInAdmin,
+        signOutAdmin,
+        sendAdminPasswordReset,
+        changeAdminPassword,
         saveAppConfig,
         saveWeeklySong,
         updateWeeklySongWorshipVideo,

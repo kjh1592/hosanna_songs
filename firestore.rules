@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 관리자 권한 확인:
+    // 1) Custom Claim에 admin == true가 있거나
+    // 2) Firestore admins/{uid} 문서가 존재하는 경우 허용
+    function isAdmin() {
+      return request.auth != null && (
+        request.auth.token.admin == true ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 앱 전역 설정 (공지, Show/Hide, 칸타타 메타정보)
+    match /config/app {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 기존 공지사항 문서 (하위 호환용)
+    match /announcements/latest {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 주일 찬양 곡
+    match /weeklySongs/{songId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 칸타타 곡 (easter, christmas 등)
+    match /cantatas/{cantataType}/songs/{songId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 기존 성탄절 찬양 컬렉션 (하위 호환용)
+    match /songs/{songId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 관리자 계정 목록 (본인 여부 확인용 읽기만 허용, 쓰기는 콘솔/Admin SDK만 가능)
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // 그 외 모든 경로 차단
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
