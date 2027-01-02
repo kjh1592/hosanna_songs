@@ -193,54 +193,72 @@
             }
         };
 
-        // 카카오톡 등 인앱 브라우저 WebView에서 CSS 90° 회전 시 .app-main 터치 스크롤 보정
-        if (env.isKakao || env.isOtherInApp) {
-            document.documentElement.classList.add('inapp-scroll');
+        // CSS 90° 회전(force-landscape) 시 삼성 브라우저·크롬·인앱 브라우저 공통 .app-main 터치 스크롤 보정
+        {
             let startX = 0;
             let lastX = 0;
             let isDragging = false;
+            let virtualScrollTop = 0;
 
             document.addEventListener('touchstart', (e) => {
                 if (!document.documentElement.classList.contains('force-landscape')) return;
-                if (!e.touches || e.touches.length !== 1) return;
+                if (!e.touches || e.touches.length !== 1) {
+                    isDragging = false;
+                    return;
+                }
                 const target = e.target;
-                if (target && target.closest && target.closest('input[type="range"], textarea, select')) return;
+                if (target && target.closest && target.closest('input[type="range"], textarea, select, .yt-seek-track')) return;
                 startX = e.touches[0].clientX;
                 lastX = startX;
                 isDragging = false;
+                if (mainEl) {
+                    virtualScrollTop = mainEl.scrollTop;
+                }
             }, { passive: true });
 
             document.addEventListener('touchmove', (e) => {
                 if (!document.documentElement.classList.contains('force-landscape')) return;
-                if (!e.touches || e.touches.length !== 1) return;
+                if (!e.touches || e.touches.length !== 1) {
+                    isDragging = false;
+                    return;
+                }
                 const target = e.target;
-                if (target && target.closest && target.closest('input[type="range"], textarea, select')) return;
+                if (target && target.closest && target.closest('input[type="range"], textarea, select, .yt-seek-track')) return;
 
                 const curX = e.touches[0].clientX;
                 const dx = curX - lastX;
                 if (!isDragging && Math.abs(curX - startX) > 6) {
                     isDragging = true;
+                    if (mainEl) {
+                        virtualScrollTop = mainEl.scrollTop;
+                    }
                 }
                 if (isDragging && mainEl) {
                     if (e.cancelable) e.preventDefault();
-                    mainEl.scrollTop += dx * 1.3;
+                    const maxScroll = Math.max(0, mainEl.scrollHeight - mainEl.clientHeight);
+                    virtualScrollTop = Math.max(0, Math.min(maxScroll, virtualScrollTop + dx * 1.3));
+                    mainEl.scrollTop = virtualScrollTop;
                     lastX = curX;
                 }
             }, { passive: false });
-
-            // 유튜브 iframe 위에서 터치 스크롤이 동작하도록 pointer-events를 끈 대신,
-            // 드래그가 아닌 탭일 때는 재생/일시정지 토글
-            const mediaPlayerEl = document.getElementById('media-player');
-            if (mediaPlayerEl) {
-                mediaPlayerEl.addEventListener('click', () => {
-                    if (!document.documentElement.classList.contains('force-landscape')) return;
-                    if (isDragging) return;
-                    if (window.HosannaPlayer && typeof window.HosannaPlayer.togglePlay === 'function') {
-                        window.HosannaPlayer.togglePlay();
-                    }
-                });
-            }
         }
+
+        // 가로 모드 상세 화면에서 스크롤 시 상단 헤더를 일시 표시
+        const headerEl = document.querySelector('.app-header');
+        let headerHideTimer = null;
+        const revealHeaderOnScroll = () => {
+            if (!headerEl) return;
+            if (!document.body.classList.contains('in-detail-view')) return;
+            headerEl.classList.add('is-scroll-visible');
+            if (headerHideTimer) clearTimeout(headerHideTimer);
+            headerHideTimer = setTimeout(() => {
+                headerEl.classList.remove('is-scroll-visible');
+            }, 2500);
+        };
+        if (mainEl) {
+            mainEl.addEventListener('scroll', revealHeaderOnScroll, { passive: true });
+        }
+        window.addEventListener('scroll', revealHeaderOnScroll, { passive: true });
 
         const mql = window.matchMedia('(orientation: landscape)');
         const isCssLandscape = () => document.documentElement.classList.contains('force-landscape');

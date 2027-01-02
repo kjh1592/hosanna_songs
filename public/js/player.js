@@ -29,6 +29,9 @@
     let ytPlayer = null;
     let ytReady = false;
     let ytInitToken = 0;
+    let ytProgressTimer = null;
+    let isSeekingSlider = false;
+    let lastKnownDuration = 0;
 
     let isTrackLooping = localStorage.getItem(LOOP_STORAGE_KEY) === 'true';
     let currentSpeed = 1;
@@ -50,14 +53,91 @@
         return null;
     }
 
+    function getDuration() {
+        if (currentMediaType === 'youtube') {
+            if (ytPlayer && ytReady && typeof ytPlayer.getDuration === 'function') {
+                const d = ytPlayer.getDuration();
+                if (d && isFinite(d) && d > 0) {
+                    lastKnownDuration = d;
+                    return d;
+                }
+            }
+            return lastKnownDuration || 0;
+        }
+        if (currentMediaEl && isFinite(currentMediaEl.duration)) {
+            return currentMediaEl.duration || 0;
+        }
+        return 0;
+    }
+
     function seekTo(sec) {
         if (currentMediaType === 'youtube') {
             if (ytPlayer && ytReady && typeof ytPlayer.seekTo === 'function') {
                 ytPlayer.seekTo(sec, true);
+                updateYtSeekUI(sec);
             }
         } else if (currentMediaEl) {
             currentMediaEl.currentTime = sec;
         }
+    }
+
+    function seekBy(deltaSec) {
+        const cur = getCurrentTime();
+        if (cur === null) return false;
+        const dur = getDuration();
+        let next = cur + deltaSec;
+        if (next < 0) next = 0;
+        if (dur > 0 && next > dur) next = dur;
+        seekTo(next);
+        return true;
+    }
+
+    function clearYtProgressTimer() {
+        if (ytProgressTimer) {
+            clearInterval(ytProgressTimer);
+            ytProgressTimer = null;
+        }
+    }
+
+    function updateYtPlayPauseUI(isPlaying) {
+        const icon = document.getElementById('yt-play-pause-icon');
+        if (icon) {
+            icon.textContent = isPlaying ? 'pause' : 'play_arrow';
+        }
+    }
+
+    function setYtTrackVisual(cur, dur) {
+        const track = document.getElementById('yt-seek-track');
+        const fill = document.getElementById('yt-seek-fill');
+        const thumb = document.getElementById('yt-seek-thumb');
+        const curEl = document.getElementById('yt-time-current');
+        const durEl = document.getElementById('yt-time-duration');
+        if (!track || !fill || !thumb || !curEl || !durEl) return;
+
+        const safeDur = dur > 0 ? dur : 0;
+        const safeCur = Math.max(0, safeDur > 0 ? Math.min(cur, safeDur) : 0);
+        const pct = safeDur > 0 ? (safeCur / safeDur) * 100 : 0;
+
+        fill.style.width = `${pct}%`;
+        thumb.style.left = `${pct}%`;
+        track.setAttribute('aria-valuemax', String(Math.round(safeDur || 100)));
+        track.setAttribute('aria-valuenow', String(Math.round(safeCur)));
+        curEl.textContent = formatTime(safeCur);
+        durEl.textContent = safeDur > 0 ? formatTime(safeDur) : '0:00';
+    }
+
+    function updateYtSeekUI(overrideTime) {
+        if (currentMediaType !== 'youtube' || isSeekingSlider) return;
+        const dur = getDuration();
+        const cur = typeof overrideTime === 'number' ? overrideTime : (getCurrentTime() || 0);
+        setYtTrackVisual(cur, dur);
+    }
+
+    function startYtProgressTimer() {
+        clearYtProgressTimer();
+        ytProgressTimer = setInterval(() => {
+            updateYtSeekUI();
+        }, 250);
     }
 
     function resumePlayback() {
@@ -204,6 +284,9 @@
     function stop() {
         ytInitToken++;
         clearAbTimer();
+        clearYtProgressTimer();
+        isSeekingSlider = false;
+        lastKnownDuration = 0;
         if (currentMediaEl) {
             try {
                 currentMediaEl.pause();
@@ -226,8 +309,10 @@
 
         const mediaPlayer = document.getElementById('media-player');
         const container = document.getElementById('media-player-container');
+        const seekBar = document.getElementById('yt-seek-bar');
         const controls = document.getElementById('custom-controls');
         if (mediaPlayer) mediaPlayer.innerHTML = '';
+        if (seekBar) seekBar.classList.add('hidden');
         if (container) container.classList.add('hidden');
         if (controls) controls.classList.add('hidden');
     }
@@ -244,6 +329,94 @@
         if (setBBtn) setBBtn.onclick = () => setLoopPoint('B');
         if (toggleBtn) toggleBtn.onclick = toggleAbLoop;
         if (clearBtn) clearBtn.onclick = resetAbLoop;
+
+        const ytRewindBtn = document.getElementById('yt-rewind-10-btn');
+        const ytForwardBtn = document.getElementById('yt-forward-10-btn');
+        const ytPlayPauseBtn = document.getElementById('yt-play-pause-btn');
+        const ytSeekTrack = document.getElementById('yt-seek-track');
+        if (ytRewindBtn) ytRewindBtn.onclick = () => seekBy(-10);
+        if (ytForwardBtn) ytForwardBtn.onclick = () => seekBy(10);
+        if (ytPlayPauseBtn) ytPlayPauseBtn.onclick = togglePlay;
+        if (ytSeekTrack && !ytSeekTrack.dataset.bound) {
+            ytSeekTrack.dataset.bound = '1';
+            let pendingSeekSec = 0;
+
+            const calcTargetSec = (clientX, clientY) => {
+                const dur = getDuration();
+                if (!dur || dur <= 0) return 0;
+                const rect = ytSeekTrack.getBoundingClientRect();
+                const isRotated = document.documentElement.classList.contains('force-landscape');
+                // CSS rotate(90deg) 환경에서는 시각적 가로축이 물리적 clientY(top->bottom)에 해당함
+                const ratio = isRotated
+                    ? (rect.height > 0 ? (clientY - rect.top) / rect.height : 0)
+                    : (rect.width > 0 ? (clientX - rect.left) / rect.width : 0);
+                const clamped = Math.max(0, Math.min(1, ratio));
+                return clamped * dur;
+            };
+
+            const previewAt = (clientX, clientY) => {
+                const dur = getDuration();
+                pendingSeekSec = calcTargetSec(clientX, clientY);
+                setYtTrackVisual(pendingSeekSec, dur);
+            };
+
+            const onPointerDown = (e) => {
+                if (e.button !== undefined && e.button !== 0) return;
+                e.preventDefault();
+                e.stopPropagation();
+                isSeekingSlider = true;
+                if (typeof ytSeekTrack.setPointerCapture === 'function' && e.pointerId !== undefined) {
+                    try { ytSeekTrack.setPointerCapture(e.pointerId); } catch (err) {}
+                }
+                previewAt(e.clientX, e.clientY);
+            };
+
+            const onPointerMove = (e) => {
+                if (!isSeekingSlider) return;
+                e.preventDefault();
+                e.stopPropagation();
+                previewAt(e.clientX, e.clientY);
+            };
+
+            const onPointerUp = (e) => {
+                if (!isSeekingSlider) return;
+                e.preventDefault();
+                e.stopPropagation();
+                previewAt(e.clientX, e.clientY);
+                isSeekingSlider = false;
+                seekTo(pendingSeekSec);
+            };
+
+            if (window.PointerEvent) {
+                ytSeekTrack.addEventListener('pointerdown', onPointerDown);
+                ytSeekTrack.addEventListener('pointermove', onPointerMove);
+                ytSeekTrack.addEventListener('pointerup', onPointerUp);
+                ytSeekTrack.addEventListener('pointercancel', onPointerUp);
+            } else {
+                ytSeekTrack.addEventListener('touchstart', (e) => {
+                    if (!e.touches || !e.touches[0]) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    isSeekingSlider = true;
+                    previewAt(e.touches[0].clientX, e.touches[0].clientY);
+                }, { passive: false });
+                ytSeekTrack.addEventListener('touchmove', (e) => {
+                    if (!isSeekingSlider || !e.touches || !e.touches[0]) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    previewAt(e.touches[0].clientX, e.touches[0].clientY);
+                }, { passive: false });
+                ytSeekTrack.addEventListener('touchend', (e) => {
+                    if (!isSeekingSlider) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const t = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0] : null;
+                    if (t) previewAt(t.clientX, t.clientY);
+                    isSeekingSlider = false;
+                    seekTo(pendingSeekSec);
+                }, { passive: false });
+            }
+        }
 
         const speedContainer = document.getElementById('speed-buttons');
         if (speedContainer && !speedContainer.dataset.bound) {
@@ -331,6 +504,10 @@
             mediaPlayer.appendChild(helper);
 
             if (customControls) customControls.classList.remove('hidden');
+            const seekBar = document.getElementById('yt-seek-bar');
+            if (seekBar) seekBar.classList.remove('hidden');
+            updateYtPlayPauseUI(false);
+            updateYtSeekUI(0);
 
             const myToken = ytInitToken;
             ytReady = false;
@@ -361,6 +538,8 @@
                             if (currentSpeed !== 1) {
                                 try { e.target.setPlaybackRate(currentSpeed); } catch (err) {}
                             }
+                            startYtProgressTimer();
+                            updateYtSeekUI();
                             try { e.target.playVideo(); } catch (err) {}
                         },
                         onApiChange: function (e) {
@@ -371,6 +550,10 @@
                         },
                         onStateChange: function (e) {
                             if (myToken !== ytInitToken) return;
+                            if (typeof YT !== 'undefined' && YT.PlayerState) {
+                                updateYtPlayPauseUI(e.data === YT.PlayerState.PLAYING);
+                            }
+                            updateYtSeekUI();
                             if (e.data === YT.PlayerState.PLAYING && !captionsClearedOnStart) {
                                 captionsClearedOnStart = true;
                                 disableYouTubeCaptions(e.target);
@@ -577,6 +760,8 @@
     global.HosannaPlayer = {
         loadSong,
         stop,
-        togglePlay
+        togglePlay,
+        seekBy,
+        seekTo
     };
 })(window);

@@ -538,6 +538,7 @@
         els['archive-view'].classList.add('hidden');
         els['cantata-view'].classList.add('hidden');
         els['detail-view'].classList.add('hidden');
+        document.body.classList.remove('in-detail-view');
         els['announcement-card'].classList.toggle('hidden', state.activeView !== 'home');
 
         if (state.activeView === 'home') {
@@ -560,6 +561,7 @@
                 return;
             }
             els['detail-view'].classList.remove('hidden');
+            document.body.classList.add('in-detail-view');
             els['detail-title'].textContent = song.title;
 
             if (song.songbook) {

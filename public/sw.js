@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hosanna-song-v1';
+const CACHE_NAME = 'hosanna-song-v2';
 const PRECACHE_URLS = [
   '/',
   '/index.html',

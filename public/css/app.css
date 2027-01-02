@@ -867,6 +867,122 @@ body.no-bottom-nav .app-main {
     border: 0;
 }
 
+.yt-seek-bar {
+    background: #1E293B;
+    color: #F8FAFC;
+    padding: 10px 12px 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.yt-seek-slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+}
+
+.yt-seek-time {
+    font-size: 0.76rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: #CBD5E1;
+    min-width: 36px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.yt-seek-track {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.yt-seek-rail {
+    position: relative;
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+}
+
+.yt-seek-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0%;
+    border-radius: 999px;
+    background: #38BDF8;
+    pointer-events: none;
+}
+
+.yt-seek-thumb {
+    position: absolute;
+    top: 50%;
+    left: 0%;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    border: 2px solid #38BDF8;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.yt-seek-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.yt-seek-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.1);
+    color: #FFFFFF;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.yt-seek-btn .material-icons {
+    font-size: 18px;
+}
+
+.yt-seek-btn--play {
+    padding: 0 14px;
+    background: var(--primary);
+    border-color: rgba(255, 255, 255, 0.35);
+}
+
+.yt-seek-btn:active {
+    transform: scale(0.95);
+    background: rgba(255, 255, 255, 0.22);
+}
+
 .audio-box {
     padding: 16px 14px 10px;
     background: #F8FAFC;
@@ -2029,17 +2145,114 @@ html.force-landscape .app-main {
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-y: contain;
-}
-
-html.force-landscape.inapp-scroll .app-main {
-    touch-action: none;
+    touch-action: pinch-zoom;
 }
 
 html.force-landscape.inapp-scroll input[type="range"] {
     touch-action: auto;
 }
 
-html.force-landscape.inapp-scroll #media-player iframe,
-html.force-landscape.inapp-scroll #wv-player-container iframe {
+html.force-landscape.inapp-scroll .yt-seek-track {
+    touch-action: none;
+}
+
+/* 스마트폰 가로 모드(CSS 회전 & 기기 네이티브 회전)에서 영상 + 탐색 바가 한 화면에 들어오도록 최적화 */
+html.force-landscape .app-header {
+    transition: transform 0.22s ease;
+}
+
+html.force-landscape body.in-detail-view .app-header:not(.is-scroll-visible) {
+    transform: translateY(-100%);
     pointer-events: none;
+}
+
+html.force-landscape body.in-detail-view .app-main {
+    padding-top: 6px;
+}
+
+html.force-landscape .yt-aspect-box {
+    width: min(100%, calc((100vw - 80px) * 16 / 9));
+    width: min(100%, calc((100dvw - 80px) * 16 / 9));
+    max-height: calc(100vw - 80px);
+    max-height: calc(100dvw - 80px);
+    padding-bottom: 0;
+    aspect-ratio: 16 / 9;
+    height: auto;
+    margin: 0 auto;
+}
+
+html.force-landscape .player-top-bar {
+    padding: 5px 10px;
+}
+
+html.force-landscape .player-helper-row {
+    padding: 3px 10px;
+}
+
+html.force-landscape .yt-seek-bar {
+    flex-direction: row;
+    align-items: center;
+    padding: 5px 10px;
+    gap: 8px;
+}
+
+html.force-landscape .yt-seek-actions {
+    gap: 6px;
+}
+
+html.force-landscape .yt-seek-btn {
+    height: 30px;
+    padding: 0 9px;
+    font-size: 0.74rem;
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+    .app-header {
+        transition: transform 0.22s ease;
+    }
+
+    body.in-detail-view .app-header:not(.is-scroll-visible) {
+        transform: translateY(-100%);
+        pointer-events: none;
+    }
+
+    body.in-detail-view .app-main {
+        padding-top: 6px;
+    }
+
+    .yt-aspect-box {
+        width: min(100%, calc((100vh - 80px) * 16 / 9));
+        width: min(100%, calc((100dvh - 80px) * 16 / 9));
+        max-height: calc(100vh - 80px);
+        max-height: calc(100dvh - 80px);
+        padding-bottom: 0;
+        aspect-ratio: 16 / 9;
+        height: auto;
+        margin: 0 auto;
+    }
+
+    .player-top-bar {
+        padding: 5px 10px;
+    }
+
+    .player-helper-row {
+        padding: 3px 10px;
+    }
+
+    .yt-seek-bar {
+        flex-direction: row;
+        align-items: center;
+        padding: 5px 10px;
+        gap: 8px;
+    }
+
+    .yt-seek-actions {
+        gap: 6px;
+    }
+
+    .yt-seek-btn {
+        height: 30px;
+        padding: 0 9px;
+        font-size: 0.74rem;
+    }
 }
